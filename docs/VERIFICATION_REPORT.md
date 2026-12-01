@@ -423,6 +423,11 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   recovered intake and note-only entries are visible without opening every run
   report. Blank amounts stay blank, explicit zeros stay zero and ambiguous
   prose stays flagged for review.
+- **Lift dates corrected once.** `correctLiftDates()` moves the two newest
+  browser-local lift sessions back one calendar day on the next app open and
+  records a flag so the change cannot repeat. Tests exercise the real
+  JavaScript: two sessions shift once, a second call is a no-op, and a single
+  session is left alone. The PWA cache is v3 so the phone receives the fix.
 - **No CDN.** Chart.js v4.4.4 is vendored at
   `flow_outputs/vendor/chart.umd.min.js` (205,749 bytes, SHA-256
   `B38076762F7363BC9E912B68B8E034826798DB5DF26BB61F000EC2E7A3137BC7`) and

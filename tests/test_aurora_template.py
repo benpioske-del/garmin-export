@@ -315,9 +315,9 @@ LIVE.coaching = { state: "confirmation_required", refused: true,
 LIVE.load = { windows: { "7d": { combined_load: 870.7 },
                           "28d": { combined_load: 2719.2 } } };
 paintSignal();
-if (card.innerHTML.indexOf("CONFIRMATION REQUIRED") < 0)
+if (card.innerHTML.indexOf("CONFIRMATION_REQUIRED") < 0)
   throw new Error("confirmation state was masked: " + card.innerHTML);
-if (card.innerHTML.indexOf("DATA INSUFFICIENT") >= 0)
+if (card.innerHTML.indexOf("DATA_INSUFFICIENT") >= 0)
   throw new Error("wrong refusal heading");
 if (card.innerHTML.indexOf("awaiting confirmation") < 0
     || card.innerHTML.indexOf('class="warn"') < 0
@@ -326,7 +326,7 @@ if (card.innerHTML.indexOf("awaiting confirmation") < 0
 LIVE.coaching = { state: "data_insufficient", refused: true,
   blocking_conditions: ["only 2 training days with runs in 7 days, need 3"] };
 paintSignal();
-if (card.innerHTML.indexOf("DATA INSUFFICIENT") < 0)
+if (card.innerHTML.indexOf("DATA_INSUFFICIENT") < 0)
   throw new Error("data refusal heading lost");
 LIVE.coaching = { state: "recover", refused: false, blocking_conditions: [] };
 paintSignal();
@@ -517,6 +517,16 @@ def test_lifting_has_simple_and_advanced_modes_with_prs(template):
     assert 'onsubmit="saveLift(event)"' in template
 
 
+def test_lift_date_correction_is_one_time(template):
+    """Two sessions were a day ahead; the fix must never move them twice."""
+    for marker in (
+        "var LIFT_DATE_FIX_KEY=", "aurora_lift_date_shift_v1",
+        "function correctLiftDates()", "correctLiftDates();",
+        'localStorage.setItem("aurora_lifts"',
+    ):
+        assert marker in template, marker
+
+
 def _function_source(template, name):
     """Extract one top-level function by brace matching, not by line number."""
     m = re.search(r"(?m)^function " + re.escape(name) + r"\(", template)
@@ -578,8 +588,8 @@ scores.forEach(function(s){
 });
 if(new Set(scores.map(function(s){return s.score})).size<10)
   throw new Error("score is not discriminating between runs");
-var card=scoreCard(RUNS[RUNS.length-1]);
-if(card.indexOf("/100")<0||card.indexOf("Descriptive only")<0)
+var cardHtml=scoreCard(RUNS[RUNS.length-1]);
+if(cardHtml.indexOf("/100")<0||cardHtml.indexOf("Descriptive only")<0)
   throw new Error("score card missing number or reason");
 LIFT_MODE="simple";
 var simple=liftForm();
@@ -607,6 +617,52 @@ if(store["aurora_lift_mode"]!=="advanced")throw new Error("mode not persisted");
     )
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "features.js")
+        with io.open(path, "w", encoding="utf-8") as fh:
+            fh.write(harness)
+        proc = subprocess.run([node, path], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+
+
+def test_lift_date_correction_behaves_in_javascript(template):
+    """Shift the two newest sessions once, with no second shift on reload."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed; JavaScript behaviour check unavailable")
+
+    key_line = re.search(
+        r"^var LIFT_DATE_FIX_KEY=.*?;$", template, re.M).group(0)
+    harness = "\n".join([
+        """
+var store={};
+var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(store,k)?store[k]:null},
+                  setItem:function(k,v){store[k]=String(v)}};
+""",
+        key_line,
+        _function_source(template, "correctLiftDates"),
+        """
+var LIFTS=[
+  {date:"2026-11-28",exercise:"Squat"},
+  {date:"2026-12-01",exercise:"Bench"},
+  {date:"2026-11-30",exercise:"Deadlift"}
+];
+correctLiftDates();
+if(LIFTS.map(function(s){return s.date}).join(",")
+   !== "2026-11-28,2026-11-30,2026-11-29")
+  throw new Error("the two newest sessions were not shifted back one day");
+if(store["aurora_lifts"]==null||store["aurora_lift_date_shift_v1"]!=="done")
+  throw new Error("correction was not persisted and marked done");
+correctLiftDates();
+if(LIFTS[1].date!=="2026-11-30"||LIFTS[2].date!=="2026-11-29")
+  throw new Error("correction ran twice");
+store={};
+LIFTS=[{date:"2026-12-01",exercise:"Squat"}];
+correctLiftDates();
+if(LIFTS[0].date!=="2026-12-01"||store["aurora_lift_date_shift_v1"])
+  throw new Error("a single session must not be shifted or marked done");
+""",
+    ])
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "lift_dates.js")
         with io.open(path, "w", encoding="utf-8") as fh:
             fh.write(harness)
         proc = subprocess.run([node, path], capture_output=True, text=True)

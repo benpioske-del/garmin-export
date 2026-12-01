@@ -342,6 +342,12 @@ home outside a run's detail report. The table links each entry back to its run,
 shows deliberate zeros and unmeasured blanks distinctly, and flags ambiguous
 prose for review without turning it into data.
 
+The Lift tab keeps sessions in the browser's `aurora_lifts` localStorage rather
+than on the server. A one-time `correctLiftDates()` migration moves the two
+newest dated sessions back one calendar day and records
+`aurora_lift_date_shift_v1` so reloads cannot repeat it. The PWA cache is
+`coach-dashboard-v3` to deliver the corrected shell to an installed app.
+
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
 and every analysis chart while the server kept injecting the live bootstrap. The

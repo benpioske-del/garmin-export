@@ -1962,3 +1962,26 @@ could also keep the old page after a deploy.
   `coach-dashboard-v2` so an installed PWA drops its old shell on the next
   online open. Chart creation remains synchronous, so hidden or restored tabs
   still render.
+
+# Thirty-first correction: 2026-11-30, lift dates one day ahead
+
+## The gap
+
+The two lifting sessions in the phone's browser-local log were entered one
+calendar day ahead of the day they happened. Lift entries are deliberately
+local to the browser (`aurora_lifts`), so there is no server row to edit and no
+remote copy of the phone's localStorage.
+
+## What changed
+
+- `correctLiftDates()` runs once when Aurora starts. It selects the two newest
+  valid local lift sessions, moves each date back exactly one calendar day
+  using local noon (so timezone conversion cannot roll it again), writes
+  `aurora_lifts` back, and records `aurora_lift_date_shift_v1`. A later reload,
+  a restored tab or a PWA launch cannot shift them twice.
+- If fewer than two dated sessions exist, nothing is changed and the flag is
+  not set, so the correction can still run once the log has both entries.
+- The service-worker cache moved to `coach-dashboard-v3` so the phone drops the
+  v2 shell and runs the corrected code on its next online open.
+- Tests cover the marker and the real JavaScript behaviour: two sessions move
+  back one day, a second call is a no-op, and a single session is untouched.
