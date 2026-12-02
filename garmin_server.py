@@ -219,7 +219,7 @@ def _int_or_none(value):
 
 
 def _csv_run_extras():
-    """Lap splits and lap count per source file, from the published CSV.
+    """Lap splits, steps and lap count per source file, from the published CSV.
 
     The database stores the device summary fields but not per-mile splits. The
     published export does, keyed by `Source File`, which is exactly what
@@ -237,10 +237,53 @@ def _csv_run_extras():
                     "splits": _split_seconds(row.get("Lap Splits")),
                     "best_5k_s": _pace_seconds(row.get("Best 5K Time")),
                     "laps": _int_or_none(row.get("Number of Laps")),
+                    "steps": _int_or_none(row.get("Steps")),
                 }
     except (OSError, csv.Error):
         return {}
     return out
+
+
+_FIT_EXTRAS_CACHE = {}
+
+
+def _fit_run_extras(source_file):
+    """Splits, steps and laps from one FIT file, with no location fields.
+
+    The published CSV carries these for the nightly export, but a run synced
+    from the phone is downloaded and imported before that CSV refresh runs. A
+    short-lived window would otherwise show the new run with no splits and no
+    step count. Reading just that file closes the gap. Results are cached by
+    file identity so repeated page loads do not re-parse the same FIT file.
+
+    ``read_fit`` already refuses to emit position fields; this helper only
+    copies the summary fields the CSV would have carried.
+    """
+    if not source_file:
+        return {}
+    path = os.path.join(FIT_DIR, source_file)
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return {}
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    if key in _FIT_EXTRAS_CACHE:
+        return _FIT_EXTRAS_CACHE[key]
+    try:
+        import garmin_fit_reader
+        row = garmin_fit_reader.read_fit(path)
+    except Exception:
+        return {}
+    if not row:
+        return {}
+    extra = {
+        "splits": _split_seconds(row.get("Lap Splits")),
+        "best_5k_s": _pace_seconds(row.get("Best 5K Time")),
+        "laps": _int_or_none(row.get("Number of Laps")),
+        "steps": _int_or_none(row.get("Steps")),
+    }
+    _FIT_EXTRAS_CACHE[key] = extra
+    return extra
 
 
 def api_activities(conn, hr_max=None):
@@ -258,6 +301,18 @@ def api_activities(conn, hr_max=None):
         reviews = _open_reviews(conn, aid)
         source_file = src.get(aid)
         extra = extras.get(source_file) or {}
+        # A run synced between CSV refreshes has no row there yet. Read its own
+        # FIT file for the fields the CSV would have supplied, so splits and
+        # the watch's step count are visible immediately rather than at the
+        # next nightly export.
+        if source_file and (not extra.get("splits") or extra.get("steps") is None):
+            fit_extra = _fit_run_extras(source_file)
+            if fit_extra:
+                merged = dict(extra)
+                for key in ("splits", "best_5k_s", "laps", "steps"):
+                    if merged.get(key) is None:
+                        merged[key] = fit_extra.get(key)
+                extra = merged
         load, load_conf, load_note = loadcalc.run_session_load(r, hr_max)
         out.append({
             # Stable identity. Never the array index, never the FIT filename.
@@ -297,10 +352,13 @@ def api_activities(conn, hr_max=None):
             "estimated_load_label": "Estimated HR-based load (not Garmin TSS)",
             "total_ascent_ft": r["total_ascent_ft"],
             "total_descent_ft": r["total_descent_ft"],
-            # Splits live only in the published CSV; null when it has none.
+            # Splits and the watch's own step total live in the published CSV,
+            # with a FIT fallback for a just-synced run. Null means the source
+            # recorded none; it is never replaced by a derived estimate.
             "splits": extra.get("splits"),
             "best_5k_s": extra.get("best_5k_s"),
             "laps": extra.get("laps"),
+            "steps": extra.get("steps"),
             "value_state": r["value_state"],
             "confidence": r["confidence"],
             "confirmation": r["confirmation"],
@@ -425,6 +483,9 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 last_request: float = time.time()
 SYNC_SCRIPT = os.path.join(ROOT, "garmin_sync.py")
 IMPORT_SCRIPT = os.path.join(ROOT, "trainloop.py")
+EXPORT_REFRESH_SCRIPT = os.path.join(
+    ROOT, "deploy", "cloud", "refresh_export.py")
+CONTEXT_SCRIPT = os.path.join(ROOT, "build_run_context.py")
 CRONOMETER_SYNC_SCRIPT = os.path.join(ROOT, "cronometer_sync.py")
 _sync_lock = threading.Lock()
 MEGACMD = ""
@@ -470,17 +531,23 @@ def _run_step(argv, timeout, label):
 
 
 def _run_sync():
-    """Download activities, import them, then make a best-effort nutrition pull.
+    """Download activities, import them, rebuild the page artifacts, then pull nutrition.
 
     Downloading and importing are separate steps. garmin_sync.py only writes
     .FIT files; the dashboard, the audit and the supervisor briefs read
     trainloop.db. Running only the download is what let a downloaded run stay
     invisible on the dashboard, so the import always follows.
 
+    The page also reads lap splits from `garmin_export.csv` and archived weather
+    from the baked `RUN_CONTEXT`. The nightly loop rebuilds both after its
+    import; doing the same here is what makes a daytime phone sync show its
+    splits and weather instead of waiting until 04:30 UTC.
+
     The import is attempted even when the download fails, so any FIT file that
     did arrive (by an earlier run, or by copying one in by hand) is still
-    picked up. `ok` covers those two required steps; Cronometer is a separate
-    best-effort pull whose result lives in `nutrition_ok`.
+    picked up. `ok` covers the two required steps. The export, context and
+    Cronometer pulls are best effort and report their own flags, so a weather
+    outage cannot turn a successful run import into a failure.
     """
     if not os.path.isfile(SYNC_SCRIPT):
         return {"ok": False, "exit": None,
@@ -494,6 +561,25 @@ def _run_sync():
     output = "== Garmin sync ==\n%s\n\n== Database import ==\n%s" % (
         download["output"] or "(no output)",
         imported["output"] or "(no output)")
+
+    # The CSV is the page's split source. Rebuilding it here keeps a just-
+    # synced run from appearing with an empty Lap Splits column.
+    export_step = None
+    if os.path.isfile(EXPORT_REFRESH_SCRIPT):
+        export_step = _run_step([EXPORT_REFRESH_SCRIPT], 180,
+                                "Export refresh")
+        output += "\n\n== Export refresh ==\n%s" % (
+            export_step["output"] or "(no output)")
+
+    # Weather is archived at build time, never looked up by the page. The
+    # context rebuild resolves the new run's start hour against Open-Meteo and
+    # bakes the values into the served page.
+    context_step = None
+    if os.path.isfile(CONTEXT_SCRIPT):
+        context_step = _run_step([CONTEXT_SCRIPT], 300, "Weather context")
+        output += "\n\n== Weather context ==\n%s" % (
+            context_step["output"] or "(no output)")
+
     # Nutrition is a separate pull from Cronometer's web export. It is best
     # effort: a missing credential or a Cronometer outage must not turn a
     # successful Garmin sync into a failure. The dedicated status file records
@@ -510,6 +596,8 @@ def _run_sync():
         "output": output[-4000:],
         "download_ok": download["ok"],
         "import_ok": imported["ok"],
+        "export_ok": (export_step["ok"] if export_step else None),
+        "context_ok": (context_step["ok"] if context_step else None),
         "nutrition_ok": (nutrition_step["ok"] if nutrition_step else None),
     }
     # garmin_sync.py reports "Done: N new run(s) downloaded, M already current."
@@ -718,7 +806,7 @@ MANIFEST_JSON = {
 # the login page, or a non-2xx origin-outage page. Requires a secure context
 # (https via the tunnel, or localhost); over plain http on the LAN the browser
 # refuses to register it and the page still works as a live shortcut.
-SW_CACHE = "coach-dashboard-v3"
+SW_CACHE = "coach-dashboard-v4"
 SW_JS = (
     "// Coach Dashboard service worker: network-first with an offline fallback.\n"
     "// It keeps the last dashboard page and its API data on this device so the\n"
@@ -882,6 +970,9 @@ AURORA_LIVE_SCRIPT = """
       maxHR: a.max_hr == null ? null : Number(a.max_hr),
       cadence: a.avg_cadence == null ? null : Number(a.avg_cadence),
       maxCadence: a.max_cadence == null ? null : Number(a.max_cadence),
+      // The watch's own step total. Null stays null; it is not derived from
+      // cadence, because a missing count is not the same as zero steps.
+      steps: a.steps == null ? null : Number(a.steps),
       tss: a.training_stress_score == null ? null
         : Number(a.training_stress_score),
       // The watch has no TSS. This is the versioned HR/duration estimate from

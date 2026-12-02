@@ -226,7 +226,8 @@ def test_sync_keeps_a_persistent_status_line(template):
     assert 'id="syncstatus"' in template
     assert "function setSyncStatus" in template
     assert "setSyncStatus(" in template
-    assert "Syncing - this usually takes" in template
+    assert "Syncing Garmin, splits and weather" in template
+    assert "usually 15 to 180 seconds" in template
     assert "Sync failed: " in template
 
 
@@ -459,6 +460,31 @@ def test_garmin_start_time_and_splits_feed_the_report(template):
     # No stale hard-coded "we have no splits" wording in the detail card.
     assert "This activity source did not provide lap splits." in template
     assert "Splits not recorded" in template  # only for a truly empty run
+
+
+def test_steps_are_carried_and_shown_without_being_invented(template):
+    """The watch's own step total reaches the latest-run card and Context card."""
+    for marker in (
+        "steps:r.steps==null?null:Number(r.steps)",
+        'r.steps==null?"":" &middot; "+r.steps+" steps"',
+        '<span class="chip">Steps: ',
+        '<span class="chip">Steps / mi: ',
+        'r.steps==null?"not recorded":r.steps',
+        "r.steps!=null&&r.distance?Math.round(r.steps/r.distance)",
+    ):
+        assert marker in template, marker
+    # A count is never derived from cadence; null means the watch had none.
+    assert "steps:r.cadence" not in template
+    assert "steps=r.cadence" not in template
+
+
+def test_live_bootstrap_maps_the_step_field():
+    assert "steps: a.steps == null ? null : Number(a.steps)" in G.AURORA_LIVE_SCRIPT
+
+
+def test_service_worker_cache_bumped_for_the_steps_shell():
+    """An installed PWA keeps a cached shell until the cache name changes."""
+    assert G.SW_CACHE == "coach-dashboard-v4"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):

@@ -1,15 +1,15 @@
 {
-  "generated_utc": "2026-12-01T01:50:15+00:00",
-  "run_count": 76,
+  "generated_utc": "2026-12-02T03:59:47+00:00",
+  "run_count": 78,
   "earliest_run": "2026-04-14",
-  "latest_run": "2026-11-21",
-  "runs_from_fit": 76,
+  "latest_run": "2026-12-01",
+  "runs_from_fit": 78,
   "runs_from_csv": 0,
   "sources": [
     "Activities (1).csv",
     "Activities.csv",
-    "garmin_fit/*.fit (76 files)"
+    "garmin_fit/*.fit (78 files)"
   ],
-  "newest_fit_file": "2026-11-21",
+  "newest_fit_file": "2026-12-01",
   "note": "Built from Garmin .FIT files, with CSV exports as fallback. Times are local wall clock; distances miles; pace min/mi. No GPS, no coordinates, no credentials. Title is withheld."
 }

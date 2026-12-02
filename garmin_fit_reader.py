@@ -304,7 +304,13 @@ def read_fit(path):
                               if s.get("avg_step_length") else ""),
         "Training Stress Score": (s.get("training_stress_score")
                                   if s.get("training_stress_score") is not None else ""),
-        "Steps": "",
+        # The session's own stride total is the watch's step count. Garmin's
+        # exported column is called Steps; a missing field stays blank rather
+        # than becoming a cadence-derived estimate.
+        "Steps": (s.get("total_strides")
+                  if s.get("total_strides") is not None
+                  else (s.get("total_steps")
+                        if s.get("total_steps") is not None else "")),
         "Decompression": "",
         "Best Lap Time": best_lap,
         "Number of Laps": s.get("num_laps") or len(laps),

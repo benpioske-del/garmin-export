@@ -154,8 +154,8 @@ def test_lap_splits_are_read_from_the_published_csv(conn, tmp_path, monkeypatch)
     )
     csv_path = tmp_path / "garmin_export.csv"
     csv_path.write_text(
-        "Source File,Lap Splits,Best 5K Time,Number of Laps\n"
-        '2026-10-01_111.fit,"8:35, 8:51, 9:02",27:12,3\n',
+        "Source File,Lap Splits,Best 5K Time,Number of Laps,Steps\n"
+        '2026-10-01_111.fit,"8:35, 8:51, 9:02",27:12,3,4346\n',
         encoding="utf-8",
     )
     monkeypatch.setattr(G, "EXPORT_CSV", str(csv_path))
@@ -163,6 +163,7 @@ def test_lap_splits_are_read_from_the_published_csv(conn, tmp_path, monkeypatch)
     assert a["splits"] == [515, 531, 542]
     assert a["best_5k_s"] == 1632
     assert a["laps"] == 3
+    assert a["steps"] == 4346
 
 
 def test_splits_are_null_when_the_csv_is_absent(conn, tmp_path, monkeypatch):
@@ -176,10 +177,67 @@ def test_splits_are_null_when_the_csv_is_absent(conn, tmp_path, monkeypatch):
          "garmin_fit_reader", "1.1.0", "2026-10-01T00:00:00Z"),
     )
     monkeypatch.setattr(G, "EXPORT_CSV", str(tmp_path / "missing.csv"))
+    monkeypatch.setattr(G, "FIT_DIR", str(tmp_path / "no-fit"))
     a = G.api_activities(conn)["activities"][0]
     assert a["splits"] is None
     assert a["best_5k_s"] is None
     assert a["laps"] is None
+    assert a["steps"] is None
+
+
+def test_a_recorded_zero_step_count_is_not_null(conn, tmp_path, monkeypatch):
+    """0 is a real count; null means the source recorded none."""
+    _seed_run(conn, "garmin:111", _iso(1))
+    conn.execute(
+        "INSERT INTO activity_raw_refs (activity_id, source_file, sha256,"
+        " byte_size, parser, parser_version, imported_utc)"
+        " VALUES (?,?,?,?,?,?,?)",
+        ("garmin:111", "2026-10-01_111.fit", "a" * 64, 100,
+         "garmin_fit_reader", "1.1.0", "2026-10-01T00:00:00Z"),
+    )
+    csv_path = tmp_path / "garmin_export.csv"
+    csv_path.write_text(
+        "Source File,Lap Splits,Best 5K Time,Number of Laps,Steps\n"
+        '2026-10-01_111.fit,"8:35",27:12,1,0\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(G, "EXPORT_CSV", str(csv_path))
+    a = G.api_activities(conn)["activities"][0]
+    assert a["steps"] == 0
+
+
+def test_fit_fills_splits_and_steps_before_the_csv_refresh(conn, tmp_path,
+                                                           monkeypatch):
+    """A phone sync imports before the nightly CSV refresh.
+
+    The run's own FIT file carries the same summary fields, so the detail page
+    shows its splits and step count immediately rather than after 04:30 UTC.
+    """
+    import garmin_fit_reader
+
+    _seed_run(conn, "garmin:111", _iso(1))
+    conn.execute(
+        "INSERT INTO activity_raw_refs (activity_id, source_file, sha256,"
+        " byte_size, parser, parser_version, imported_utc)"
+        " VALUES (?,?,?,?,?,?,?)",
+        ("garmin:111", "2026-10-01_111.fit", "a" * 64, 100,
+         "garmin_fit_reader", "1.1.0", "2026-10-01T00:00:00Z"),
+    )
+    (tmp_path / "2026-10-01_111.fit").write_bytes(b"fake")
+    monkeypatch.setattr(G, "FIT_DIR", str(tmp_path))
+    monkeypatch.setattr(G, "EXPORT_CSV", str(tmp_path / "missing.csv"))
+    monkeypatch.setattr(garmin_fit_reader, "read_fit", lambda _p: {
+        "Lap Splits": "8:35, 8:51",
+        "Best 5K Time": "27:12",
+        "Number of Laps": 2,
+        "Steps": "4346",
+    })
+    G._FIT_EXTRAS_CACHE.clear()
+    a = G.api_activities(conn)["activities"][0]
+    assert a["splits"] == [515, 531]
+    assert a["best_5k_s"] == 1632
+    assert a["laps"] == 2
+    assert a["steps"] == 4346
 
 
 def test_split_and_pace_parsers_reject_malformed_cells():

@@ -215,6 +215,36 @@ def test_gps_guard_still_rejects_a_real_position_key():
         R.assert_no_gps({"Distance": 1.0, "start_position_lat": 12.3})
 
 
+def test_steps_come_from_the_session_stride_total(monkeypatch):
+    """The watch's own stride count is the step figure Garmin exports."""
+    fit = FakeFitFile(sessions=[session([("total_strides", 4346)])])
+    monkeypatch.setattr(R.fitparse, "FitFile", lambda p: fit)
+    row = R.read_fit("ignored.fit")
+    assert row["Steps"] == 4346
+
+
+def test_steps_fall_back_to_total_steps(monkeypatch):
+    fit = FakeFitFile(sessions=[session([("total_steps", 1234)])])
+    monkeypatch.setattr(R.fitparse, "FitFile", lambda p: fit)
+    row = R.read_fit("ignored.fit")
+    assert row["Steps"] == 1234
+
+
+def test_missing_steps_stay_blank_not_zero(monkeypatch):
+    """A watch that recorded no count has no count; zero is a real value."""
+    fit = FakeFitFile(sessions=[session()])
+    monkeypatch.setattr(R.fitparse, "FitFile", lambda p: fit)
+    row = R.read_fit("ignored.fit")
+    assert row["Steps"] == ""
+
+
+def test_recorded_zero_steps_are_kept(monkeypatch):
+    fit = FakeFitFile(sessions=[session([("total_strides", 0)])])
+    monkeypatch.setattr(R.fitparse, "FitFile", lambda p: fit)
+    row = R.read_fit("ignored.fit")
+    assert row["Steps"] == 0
+
+
 def test_reader_version_moved_for_the_new_derived_fields():
     """fit_audit records the reader version so a result names the code that
     produced it. The elevation diagnostics change what the reader means."""

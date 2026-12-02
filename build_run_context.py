@@ -79,6 +79,20 @@ def rounded(value, places=1):
     return round(number, places)
 
 
+WEATHER_FIELDS = ("tempF", "feelsF", "humidityPct", "dewF", "precipIn",
+                  "windMph")
+
+# Open-Meteo field -> (output name, decimal places, round to integer).
+LOOKUP = {
+    "temperature_2m": ("tempF", 1, False),
+    "apparent_temperature": ("feelsF", 1, False),
+    "relative_humidity_2m": ("humidityPct", 0, True),
+    "dew_point_2m": ("dewF", 1, False),
+    "precipitation": ("precipIn", None, False),
+    "wind_speed_10m": ("windMph", 0, True),
+}
+
+
 def fetch_archive(lat, lon, start_date, end_date):
     params = {
         "latitude": lat,
@@ -109,6 +123,82 @@ def fetch_archive(lat, lon, start_date, end_date):
                 last_error = exc
                 time.sleep(1 + attempt)
     raise RuntimeError("weather fetch failed: %s" % type(last_error).__name__)
+
+
+def chunks(dates, max_days=31):
+    """Split sorted ISO dates into ranges no more than ``max_days`` apart.
+
+    Open-Meteo answers one eight-month archive request with HTTP 500 even
+    though each date in it is available, so the build asks in smaller windows.
+    """
+    out = []
+    for date in dates:
+        if not out:
+            out.append([date])
+            continue
+        first = datetime.date.fromisoformat(out[-1][0])
+        current = datetime.date.fromisoformat(date)
+        if (current - first).days < max_days:
+            out[-1].append(date)
+        else:
+            out.append([date])
+    return out
+
+
+def extract_weather(hourly, dates, by_date, out):
+    """Copy the requested hour of one archive response into ``out``.
+
+    Keyed by ``id(item)`` because the same date/hour can occur more than once
+    in prose but not in the run corpus; the id keeps the caller's objects
+    distinct without smuggling coordinates into the output.
+    """
+    index = {}
+    for i, stamp in enumerate(hourly.get("time") or []):
+        stamp = str(stamp)
+        if len(stamp) >= 13:
+            index[(stamp[:10], int(stamp[11:13]))] = i
+    for date in dates:
+        for item in by_date.get(date, ()):
+            idx = index.get((date, item["_hour"]))
+            if idx is None:
+                continue
+            values = {}
+            for field, (name, places, integer) in LOOKUP.items():
+                series = hourly.get(field) or []
+                if idx >= len(series):
+                    continue
+                value = series[idx]
+                if value is None:
+                    continue
+                if integer:
+                    values[name] = int(round(float(value)))
+                elif places is None:
+                    values[name] = float(value)
+                else:
+                    values[name] = rounded(value, places)
+            out[id(item)] = values
+
+
+def weather_for_items(lat, lon, items):
+    """Fetch archive weather for ``items`` and return {id(item): values}.
+
+    A window that ends inside the archive's delay can fail as a whole while
+    each of its dates still answers, so a failed window falls back to one
+    request per date rather than losing every run in it.
+    """
+    by_date = {}
+    for item in items:
+        by_date.setdefault(item["_weatherDate"], []).append(item)
+    out = {}
+    for group in chunks(sorted(by_date)):
+        try:
+            extract_weather(fetch_archive(lat, lon, group[0], group[-1]),
+                            group, by_date, out)
+        except RuntimeError:
+            for date in group:
+                extract_weather(fetch_archive(lat, lon, date, date),
+                                [date], by_date, out)
+    return out
 
 
 # --- local inputs -----------------------------------------------------------
@@ -197,59 +287,57 @@ for row in csv_rows:
     by_activity[activity_id] = live_date
 
 # --- archived weather -------------------------------------------------------
+# Reuse the weather already stored for an activity. Re-requesting the whole
+# corpus on every sync is both slow and fragile: a long archive window can
+# answer HTTP 500 even when every date in it is available. Older runs keep
+# their recorded values; only a new activity's date is fetched.
+prior_weather = {}
+try:
+    with open(OUT_JSON, encoding="utf-8") as fh:
+        prior_context = json.load(fh)
+    for entry in (prior_context.get("runs") or {}).values():
+        activity_id = entry.get("activityId")
+        weather = entry.get("weather") or {}
+        if activity_id and weather.get("tempF") is not None:
+            prior_weather[activity_id] = {
+                "tempF": entry.get("tempF"),
+                "weather": dict(weather),
+            }
+except (OSError, ValueError):
+    prior_weather = {}
+
 groups = {}
 for item in runs.values():
     key = (item["_lat"], item["_lon"])
     groups.setdefault(key, []).append(item)
 
 for (lat, lon), items in groups.items():
-    dates = [it["_weatherDate"] for it in items]
-    hourly = fetch_archive(lat, lon, min(dates), max(dates))
-    times = hourly.get("time") or []
-    index_by_time = {}
-    for i, stamp in enumerate(times):
-        stamp = str(stamp)
-        if len(stamp) >= 13:
-            index_by_time[(stamp[:10], int(stamp[11:13]))] = i
+    missing = [it for it in items if it["activityId"] not in prior_weather]
+    fetched_by_id = weather_for_items(lat, lon, missing) if missing else {}
 
-    lookup = {
-        "temperature_2m": ("tempF", 1, False),
-        "apparent_temperature": ("feelsF", 1, False),
-        "relative_humidity_2m": ("humidityPct", 0, True),
-        "dew_point_2m": ("dewF", 1, False),
-        "precipitation": ("precipIn", None, False),
-        "wind_speed_10m": ("windMph", 0, True),
-    }
     for item in items:
-        idx = index_by_time.get((item["_weatherDate"], item["_hour"]))
-        fetched = {}
-        if idx is not None:
-            for field, (name, places, integer) in lookup.items():
-                values = hourly.get(field) or []
-                if idx >= len(values):
-                    continue
-                value = values[idx]
-                if value is None:
-                    continue
-                if integer:
-                    fetched[name] = int(round(float(value)))
-                elif places is None:
-                    fetched[name] = float(value)
-                else:
-                    fetched[name] = rounded(value, places)
-
+        fetched = fetched_by_id.get(id(item)) or {}
+        prior = prior_weather.get(item["activityId"]) or {}
+        prior_wx = prior.get("weather") or {}
         classic_wx = item.pop("_classicWeather")
+
         merged = {}
-        for field in ("tempF", "feelsF", "humidityPct", "dewF",
-                      "precipIn", "windMph"):
-            value = classic_wx.get(field)
+        for field in WEATHER_FIELDS:
+            value = fetched.get(field)
             if value is None:
-                value = fetched.get(field)
+                value = prior_wx.get(field)
+            if value is None:
+                value = classic_wx.get(field)
             if value is not None:
                 merged[field] = value
 
         classic_temp = item.pop("_classicTemp")
-        item["tempF"] = classic_temp if classic_temp is not None else merged.get("tempF")
+        if classic_temp is not None:
+            item["tempF"] = classic_temp
+        elif merged.get("tempF") is not None:
+            item["tempF"] = merged["tempF"]
+        else:
+            item["tempF"] = prior.get("tempF")
         item["weather"] = merged
         item.pop("_lat")
         item.pop("_lon")

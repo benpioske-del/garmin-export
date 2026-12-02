@@ -225,6 +225,8 @@ def test_dashboard_sync_reports_the_nutrition_step(monkeypatch, tmp_path):
     scripts = {
         "SYNC_SCRIPT": "print('Done: 0 new run(s) downloaded, 1 already current.')",
         "IMPORT_SCRIPT": "print('database already up to date')",
+        "EXPORT_REFRESH_SCRIPT": "print('export refreshed: 1 runs')",
+        "CONTEXT_SCRIPT": "print('context rebuilt: 1 runs')",
         "CRONOMETER_SYNC_SCRIPT":
             "print('Cronometer sync: accepted 2 day(s), upserted 1, total 9')",
     }
@@ -234,6 +236,8 @@ def test_dashboard_sync_reports_the_nutrition_step(monkeypatch, tmp_path):
         monkeypatch.setattr(garmin_server, name, str(path))
     result = garmin_server._run_sync()
     assert result["ok"] is True
+    assert result["export_ok"] is True
+    assert result["context_ok"] is True
     assert result["nutrition_ok"] is True
     assert "== Cronometer sync ==" in result["output"]
     assert "Cronometer sync: accepted 2 day(s)" in result["output"]
