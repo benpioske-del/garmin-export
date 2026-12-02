@@ -1,4 +1,4 @@
-# Supervisor brief errors, and why they keep happening
+﻿# Supervisor brief errors, and why they keep happening
 
 A running log of claims the supervisor brief asserted that the live repository
 contradicts. Every entry was checked before any code was written.
@@ -146,10 +146,10 @@ survive checking:
 
 | Brief claim | Actual | How it was checked |
 | --- | --- | --- |
-| `connect-dashboard-to-data-layer` **TOP PRIORITY**: dashboard "remains disconnected... zero references to `garmin_export.csv`, `trainloop.db`, or the new services" | **False.** Three API surfaces wired and audited | `dashboard/index.html:13291-13333` has `window.DASHBOARD_SOURCES` and three `apiGet` calls; `python dashboard_contract.py` → `PASS 3 surfaces` |
+| `connect-dashboard-to-data-layer` **TOP PRIORITY**: dashboard "remains disconnected... zero references to `garmin_export.csv`, `trainloop.db`, or the new services" | **False.** Three API surfaces wired and audited | `dashboard/index.html:13291-13333` has `window.DASHBOARD_SOURCES` and three `apiGet` calls; `python dashboard_contract.py` â†’ `PASS 3 surfaces` |
 | "deterministic fixtures and complete rationale snapshots are **not evidenced**" | **False.** Nine goldens committed | `tests/fixtures/recommend/*.json` (9), `tests/recommend_scenarios.py`, `docs/COACHING_POLICY_AUDIT.md` |
-| "**57** timezone_uncertain reviews remain open" | **58** | `SELECT COUNT(*) ... WHERE resolved_utc IS NULL` → 58 + 1 activity_gap = 59 |
-| "Per-mile splits are **unavailable**" | **False.** All 58 FIT files carry lap records | `fit.get_messages('lap')` over every file in `garmin_fit/` → 58/58 non-empty |
+| "**57** timezone_uncertain reviews remain open" | **58** | `SELECT COUNT(*) ... WHERE resolved_utc IS NULL` â†’ 58 + 1 activity_gap = 59 |
+| "Per-mile splits are **unavailable**" | **False.** All 58 FIT files carry lap records | `fit.get_messages('lap')` over every file in `garmin_fit/` â†’ 58/58 non-empty |
 
 The dashboard claim is the serious one, and it is now the *third* consecutive brief
 to assert it. The brief process has no way to observe `dashboard/index.html`, because
@@ -418,7 +418,7 @@ corrected in place, and the guard was taught the writer's new phrasing:
   to match what was built: `--lan` (default stays loopback), **no** CORS headers
   (a guard test asserts this), and a real server-served `/manifest.webmanifest`
   and `/sw.js` with the tags injected as the HTML is served. The "blob URLs"
-  premise is false — a service worker cannot register from a blob URL at all.
+  premise is false â€” a service worker cannot register from a blob URL at all.
 - The backlog rows were restored to the `rank: N | slug | prose` shape the
   checker parses; the fifth brief had reverted them to `N. slug | prose`, which
   is why the checker reported `NO TASK ROWS PARSED`.
@@ -870,8 +870,8 @@ real log.
   CSV POST, malformed/non-JSON/non-object payloads, no CORS, and the Aurora
   bootstrap wiring.
 - Verified in-browser against a synthetic two-day log: the FUEL tab listed both
-  days (`Calories 2100 · Protein 150g`) and the run detail showed
-  `1950 kcal · 140g protein · 200g carbs`, with no console errors.
+  days (`Calories 2100 Â· Protein 150g`) and the run detail showed
+  `1950 kcal Â· 140g protein Â· 200g carbs`, with no console errors.
 - `nutrition.py` was added to `export_publish.PUBLISHED_MODULES`; without that
   the publish-scope guard reports a new root module as an unpublished stray.
 - The live suite moves from 507 to **552 passed, 1 skipped** (553 collected) and
@@ -1791,10 +1791,10 @@ all 49 historical HTML artifacts that embed `const baseRuns` and deduplicated
 real gaps were found, both in the classic journal that `dashboard/index.html`
 still carries:
 
-- `2026-05-08` — "Dehydration bonk in low-70s breezy weather; stopped early by
+- `2026-05-08` â€” "Dehydration bonk in low-70s breezy weather; stopped early by
   choice." It was missed because `_INTAKE_WORDS` had no `dehydrat*` or `bonk`.
-- `2026-09-13` — `fnotes` held one blank water event, but `note2` held
-  "Recovery / shake-out Sunday. · hydration 0 oz · electrolytes none". The old
+- `2026-09-13` â€” `fnotes` held one blank water event, but `note2` held
+  "Recovery / shake-out Sunday. Â· hydration 0 oz Â· electrolytes none". The old
   importer read only `note`, so both deliberate zeroes were lost.
 
 The first live reconciliation also explained a reported `fuel_count` of 9: it
@@ -1818,7 +1818,7 @@ What is now true:
   without `--overwrite`.
 - `suggest_events()` now applies the athlete's calibration to *suggestions
   only*: a gel or GU carries 100 kcal / 21 g carbs, generic "electrolytes" is
-  labelled LMNT, and a full vest carries 1.5 L (50.7 oz) — but never when the
+  labelled LMNT, and a full vest carries 1.5 L (50.7 oz) â€” but never when the
   note also says "no water", "water ran out" or "under-hydrated". A trailing
   "electrolytes none" is recognised as a zero just like a leading "no
   electrolytes". Nothing is written to the store until the athlete saves.
@@ -1985,3 +1985,41 @@ remote copy of the phone's localStorage.
   v2 shell and runs the corrected code on its next online open.
 - Tests cover the marker and the real JavaScript behaviour: two sessions move
   back one day, a second call is a no-op, and a single session is untouched.
+
+# Thirty-second correction: 2026-12-01, recent runs had no weather or splits
+
+## The gap
+
+A phone-initiated "Sync Garmin now" downloaded a new run, imported it, then
+pulled Cronometer. It did not rebuild `garmin_export.csv` or the baked
+`RUN_CONTEXT`, so the run appeared with no Lap Splits and no archived weather
+until the next 04:30 UTC loop. The 2026-11-24 and 2026-12-01 runs were in
+exactly that state. Separately, the Garmin export's `Steps` column was blank
+for every row even though every FIT session carries `total_strides`.
+
+## What changed
+
+- `_run_sync()` now runs `deploy/cloud/refresh_export.py` and
+  `build_run_context.py` after the import. Both are best effort and report
+  `export_ok` / `context_ok`; a weather or CSV failure cannot fail an import
+  that already put the run in the database. The page names the stale half.
+- `garmin_fit_reader.read_fit()` writes `Steps` from the session's
+  `total_strides` (falling back to `total_steps`). A missing field stays
+  blank and a recorded zero stays zero. The count is never derived from cadence.
+- `/api/activities` reads `Steps` from the published CSV and falls back to
+  the run's own FIT file for a just-synced run that the CSV has not seen yet.
+- Aurora carries `steps` through `normalizeRun` and shows it on the Home
+  latest-run card and the run-detail Context card. Steps per mile appear only
+  when both a count and distance exist.
+- `build_run_context.py` reuses the weather already stored per activity and
+  fetches only missing dates in short archive windows, falling back to one date
+  at a time. One eight-month archive request can answer HTTP 500 even when each
+  date in it is available; that is why the first rebuild failed.
+- The service-worker cache moved to `coach-dashboard-v4` so installed PWAs
+  drop the v3 shell.
+- The live corpus now has 78 FIT files and 78 activities, with one open
+  `activity_gap` review and no `timezone_uncertain` review. Weather and lap
+  splits are present for all 78 runs.
+- Tests: **918 passed, 2 skipped (920 collected)** on the live corpus; the
+  empty-data clean checkout is **896 passed, 24 skipped**. `ruff check .` is
+  clean.

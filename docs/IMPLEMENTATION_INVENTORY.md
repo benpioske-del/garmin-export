@@ -295,9 +295,13 @@ either the token or the cookie. `--clear-password` removes it and
 
 The pre-existing `fit-list`, `fit/<name>`, `ping` and cloud routes are
 unchanged, covered by regression tests in `tests/test_dashboard_api_http.py`.
-`sync` now runs `garmin_sync.py` and then `trainloop.py bootstrap`, so a
-download cannot leave the dashboard behind; the order and the failure reporting
-are pinned by `tests/test_sync_import.py`.
+`sync` now runs `garmin_sync.py`, `trainloop.py bootstrap`,
+`deploy/cloud/refresh_export.py` and `build_run_context.py`, then a best-effort
+Cronometer pull. The export and context steps are what give a just-synced run
+its lap splits and archived weather without waiting for the 04:30 UTC loop; each
+is best effort with its own `export_ok` / `context_ok` flag, so a failed weather
+fetch cannot fail an import that already succeeded. The order and the failure
+reporting are pinned by `tests/test_sync_import.py`.
 
 Tests: `tests/test_dashboard_api.py` (42), `tests/test_dashboard_api_http.py`
 (104), `tests/test_nutrition.py` (58) and `tests/test_aurora_template.py` (32).
@@ -346,7 +350,8 @@ The Lift tab keeps sessions in the browser's `aurora_lifts` localStorage rather
 than on the server. A one-time `correctLiftDates()` migration moves the two
 newest dated sessions back one calendar day and records
 `aurora_lift_date_shift_v1` so reloads cannot repeat it. The PWA cache is
-`coach-dashboard-v3` to deliver the corrected shell to an installed app.
+`coach-dashboard-v4` to deliver the corrected shell and the new step field to an
+installed app.
 
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
@@ -360,8 +365,12 @@ importer shapes so a future rewrite cannot silently drop them again.
 `GET /api/activities` also carries the device summary fields the charts read
 (`title`, `calories`, `avg_cadence`, `max_cadence`, `avg_pace_s_per_mi`,
 `best_pace_s_per_mi`, `training_stress_score`) and joins `garmin_export.csv` by
-`Source File` for `splits`, `best_5k_s` and `laps`. The database has no splits
-table; a missing or malformed CSV yields `null` rather than an invented split.
+`Source File` for `splits`, `best_5k_s`, `laps` and `steps`. The database has no
+splits table; a missing or malformed CSV yields `null` rather than an invented
+split. When the CSV has not caught up with a just-synced run, the route reads
+that run's own FIT file for the same fields. `steps` comes from the session's
+`total_strides` (fallback `total_steps`): a missing count stays `null`, a
+recorded `0` stays `0`, and it is never derived from cadence.
 
 ### Nutrition ingestion
 

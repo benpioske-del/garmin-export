@@ -17,11 +17,11 @@ merged and re-wired. Commands and results are reproduced as observed.
 
 ```
 $ python -m pytest
-853 passed, 3 skipped (856 collected)
+918 passed, 2 skipped (920 collected)
 ```
 
 The same suite passes with an empty `GARMIN_DATA_DIR` and no local FIT corpus:
-`832 passed, 24 skipped`. The live-corpus tests
+`896 passed, 24 skipped`. The live-corpus tests
 skip via `requires_real_fit`, `requires_real_db` and `requires_live_corpus` in
 `tests/conftest.py`; the dashboard-contract and brief checks that read the
 gitignored page skip when it is absent; one symlink case skips on Windows; the
@@ -872,6 +872,52 @@ kit is verified as files, plus the one script that can run on Windows.
 **Unresolved:** GitHub still retains unreachable historical commits by SHA.
 Deleting and recreating the repository is the only guaranteed purge. This has
 not been done, as it would break the public URL and all existing automation.
+
+## 2026-12-01 verification: recent-run weather, splits and steps
+
+The 2026-11-24 and 2026-12-01 phone-synced runs reached the database but not the
+page's split and weather sources: `POST /sync` imported and pulled Cronometer,
+then stopped, while only the 04:30 UTC loop rebuilt `garmin_export.csv` and
+`flow_outputs/run_context.json`. The run detail therefore had no Lap Splits and
+no archived weather. The Garmin `Steps` column was blank for every row even
+though each FIT session carries `total_strides`.
+
+Observed on the live corpus after the fix:
+
+```
+78 FIT files, 78 activities, 1 open review (activity_gap), 0 timezone_uncertain
+78/78 with GPS
+78/78 runs with archived weather and Lap Splits
+2026-12-01: total_strides 8335, 10 lap splits, 46.6 F at the start
+2026-11-24: total_strides 4346,  5 lap splits, 32.4 F at the start
+```
+
+- `_run_sync()` now runs `deploy/cloud/refresh_export.py` and
+  `build_run_context.py` after the import. Both are best effort with their own
+  `export_ok` / `context_ok` flag, so a weather or CSV failure leaves the
+  imported run visible and the page names the stale half.
+- `garmin_fit_reader.read_fit()` writes `Steps` from the session's
+  `total_strides` (falling back to `total_steps`). A missing field stays `""`,
+  a recorded `0` stays `0`, and the value is never derived from cadence.
+- `/api/activities` reads `Steps` from the published CSV and falls back to the
+  run's own FIT file when the CSV has not caught up. `splits`, `best_5k_s`,
+  `laps` and `steps` are all on that route.
+- `build_run_context.py` reuses the weather already stored per activity and
+  fetches only missing dates in windows of at most 31 days, falling back to one
+  date at a time. A single long archive request can answer HTTP 500 even when
+  each date in it is available.
+- Aurora carries `steps` through `normalizeRun` and shows it on the Home
+  latest-run card and the run-detail Context card (`Steps`, and `Steps / mi`
+  only when both a count and distance exist). The service-worker cache moved to
+  `coach-dashboard-v4` so an installed PWA drops the old shell.
+- Tests: `tests/test_sync_import.py` pins the five-step order and best-effort
+  export/context failure; `tests/test_dashboard_api.py` covers CSV steps, a
+  recorded zero and the just-synced FIT fallback;
+  `tests/test_fit_reader_elevation.py` covers `total_strides`, `total_steps`,
+  missing and zero; the template tests pin the step markers and the v4 cache.
+
+Full suite: **918 passed, 2 skipped (920 collected)**. Clean checkout with no
+FIT corpus or database: **896 passed, 24 skipped**. `ruff check .` is clean.
 
 ## Not verified
 
