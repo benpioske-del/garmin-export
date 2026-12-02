@@ -1974,6 +1974,77 @@
         "9:55",
         "9:48"
       ]
+    },
+    "2026-11-21": {
+      "activityId": "garmin:25156569634",
+      "startLocal": "2026-11-21 14:00",
+      "location": "Default weather location",
+      "tempF": 48.7,
+      "weather": {
+        "tempF": 48.7,
+        "feelsF": 41.3,
+        "humidityPct": 73,
+        "dewF": 40.5,
+        "precipIn": 0.0,
+        "windMph": 12
+      },
+      "comments": [],
+      "splits": [
+        "8:58",
+        "8:51",
+        "8:58",
+        "9:07",
+        "8:54"
+      ]
+    },
+    "2026-11-24": {
+      "activityId": "garmin:25188180215",
+      "startLocal": "2026-11-24 13:00",
+      "location": "Default weather location",
+      "tempF": 32.4,
+      "weather": {
+        "tempF": 32.4,
+        "feelsF": 23.9,
+        "humidityPct": 46,
+        "dewF": 13.9,
+        "precipIn": 0.0,
+        "windMph": 6
+      },
+      "comments": [],
+      "splits": [
+        "9:12",
+        "9:19",
+        "9:20",
+        "9:19",
+        "9:06"
+      ]
+    },
+    "2026-12-01": {
+      "activityId": "garmin:25261088802",
+      "startLocal": "2026-12-01 13:00",
+      "location": "Default weather location",
+      "tempF": 46.6,
+      "weather": {
+        "tempF": 46.6,
+        "feelsF": 38.5,
+        "humidityPct": 62,
+        "dewF": 34.3,
+        "precipIn": 0.0,
+        "windMph": 11
+      },
+      "comments": [],
+      "splits": [
+        "8:57",
+        "9:20",
+        "9:21",
+        "9:40",
+        "9:42",
+        "9:48",
+        "9:12",
+        "9:08",
+        "8:47",
+        "7:58"
+      ]
     }
   },
   "byActivity": {
@@ -2051,6 +2122,9 @@
     "garmin:25047812302": "2026-11-11",
     "garmin:25080247947": "2026-11-14",
     "garmin:25113046573": "2026-11-17",
-    "garmin:25135653593": "2026-11-19"
+    "garmin:25135653593": "2026-11-19",
+    "garmin:25156569634": "2026-11-21",
+    "garmin:25188180215": "2026-11-24",
+    "garmin:25261088802": "2026-12-01"
   }
 }
