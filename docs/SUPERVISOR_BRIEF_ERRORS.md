@@ -2023,3 +2023,38 @@ for every row even though every FIT session carries `total_strides`.
 - Tests: **918 passed, 2 skipped (920 collected)** on the live corpus; the
   empty-data clean checkout is **896 passed, 24 skipped**. `ruff check .` is
   clean.
+
+# Thirty-third correction: 2026-12-02, new lifts still dated a day ahead
+
+## The gap
+
+The previous correction shifted the two sessions that existed at the time, but
+it did not change how a new session is dated. `saveLift()` still used
+`new Date().toISOString().slice(0,10)`, which is the UTC day. In US Central
+after roughly 18:00 the UTC date is already tomorrow, so an evening session was
+stored one calendar day ahead again.
+
+## What changed
+
+- `localISODate(d)` builds the year, month and day from the local getters, and
+  `saveLift()` now stores `localISODate(new Date())`. A new session always
+  carries the athlete's calendar day, regardless of the UTC rollover.
+- `correctLiftCreatedDates()` replaces the one-time migration. Every lift id
+  begins with its `Date.now()` millisecond stamp, so the function computes the
+  local date of that stamp and moves a session back only when its stored date
+  is later than that creation day. A session already on or before its creation
+  day is untouched, as is a legacy row without an id.
+- The check is idempotent: after it moves a row, the stored date equals the
+  creation day, so a reload cannot move it again. It writes `aurora_lifts` only
+  when at least one row changed, and it does not wait for a fixed number of
+  sessions.
+- Today's mis-dated session is repaired by the timestamp pass on the next app
+  load once the new shell is installed.
+- The service-worker cache moved to `coach-dashboard-v5` so the phone drops the
+  v4 shell and runs the corrected code.
+- Tests pin the local formatter, the new save path and the absence of the old
+  flag. A Node test exercises the real function: an ahead session is corrected,
+  an already-correct session and a behind session stay put, a legacy row
+  without an id is ignored, a second call changes nothing, and a no-op does not
+  rewrite storage. The full suite remains **918 passed, 2 skipped (920
+  collected)** and `ruff check .` is clean.

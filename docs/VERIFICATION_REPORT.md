@@ -423,11 +423,12 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   recovered intake and note-only entries are visible without opening every run
   report. Blank amounts stay blank, explicit zeros stay zero and ambiguous
   prose stays flagged for review.
-- **Lift dates corrected once.** `correctLiftDates()` moves the two newest
-  browser-local lift sessions back one calendar day on the next app open and
-  records a flag so the change cannot repeat. Tests exercise the real
-  JavaScript: two sessions shift once, a second call is a no-op, and a single
-  session is left alone. The PWA cache is v3 so the phone receives the fix.
+- **Lift dates use the local day.** `saveLift()` now writes
+  `localISODate(new Date())`, so a session created after the UTC rollover keeps
+  the athlete's calendar day. `correctLiftCreatedDates()` repairs any earlier
+  session whose stored date is after the local date of its own `id` timestamp,
+  and is a no-op on a second call. Legacy rows without a timestamp are left
+  alone. The PWA cache is v5 so the phone receives the fix.
 - **No CDN.** Chart.js v4.4.4 is vendored at
   `flow_outputs/vendor/chart.umd.min.js` (205,749 bytes, SHA-256
   `B38076762F7363BC9E912B68B8E034826798DB5DF26BB61F000EC2E7A3137BC7`) and
@@ -909,12 +910,16 @@ Observed on the live corpus after the fix:
 - Aurora carries `steps` through `normalizeRun` and shows it on the Home
   latest-run card and the run-detail Context card (`Steps`, and `Steps / mi`
   only when both a count and distance exist). The service-worker cache moved to
-  `coach-dashboard-v4` so an installed PWA drops the old shell.
+  `coach-dashboard-v5` so an installed PWA drops the old shell. New lift
+  sessions store the browser's local date, and `correctLiftCreatedDates()`
+  repairs a session only when its date is after its own creation timestamp;
+  the JavaScript test covers an ahead session, an already-correct session, a
+  behind session, a legacy row without an id and a no-op second call.
 - Tests: `tests/test_sync_import.py` pins the five-step order and best-effort
   export/context failure; `tests/test_dashboard_api.py` covers CSV steps, a
   recorded zero and the just-synced FIT fallback;
   `tests/test_fit_reader_elevation.py` covers `total_strides`, `total_steps`,
-  missing and zero; the template tests pin the step markers and the v4 cache.
+  missing and zero; the template tests pin the step markers and the v5 cache.
 
 Full suite: **918 passed, 2 skipped (920 collected)**. Clean checkout with no
 FIT corpus or database: **896 passed, 24 skipped**. `ruff check .` is clean.

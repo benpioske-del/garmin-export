@@ -347,11 +347,13 @@ shows deliberate zeros and unmeasured blanks distinctly, and flags ambiguous
 prose for review without turning it into data.
 
 The Lift tab keeps sessions in the browser's `aurora_lifts` localStorage rather
-than on the server. A one-time `correctLiftDates()` migration moves the two
-newest dated sessions back one calendar day and records
-`aurora_lift_date_shift_v1` so reloads cannot repeat it. The PWA cache is
-`coach-dashboard-v4` to deliver the corrected shell and the new step field to an
-installed app.
+than on the server. New sessions are dated with `localISODate()`, so the stored
+date is the browser's local calendar day rather than the UTC day, which used to
+roll an evening session to tomorrow. `correctLiftCreatedDates()` repairs an
+earlier session only when its stored date is after the local date of its own
+`id` timestamp; it is idempotent and leaves already-correct or legacy sessions
+without a timestamp untouched. The PWA cache is `coach-dashboard-v5` to deliver
+the corrected shell and the new step field to an installed app.
 
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
