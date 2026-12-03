@@ -484,7 +484,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_steps_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v4"
+    assert G.SW_CACHE == "coach-dashboard-v5"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
@@ -543,14 +543,18 @@ def test_lifting_has_simple_and_advanced_modes_with_prs(template):
     assert 'onsubmit="saveLift(event)"' in template
 
 
-def test_lift_date_correction_is_one_time(template):
-    """Two sessions were a day ahead; the fix must never move them twice."""
+def test_lift_created_date_fix_is_idempotent(template):
+    """New lifts use the local day; old ones only move back when they were ahead."""
     for marker in (
-        "var LIFT_DATE_FIX_KEY=", "aurora_lift_date_shift_v1",
-        "function correctLiftDates()", "correctLiftDates();",
+        "function localISODate(d)", "date:localISODate(new Date())",
+        "function correctLiftCreatedDates()", "correctLiftCreatedDates();",
         'localStorage.setItem("aurora_lifts"',
     ):
         assert marker in template, marker
+    assert "new Date().toISOString().slice(0,10)" not in _function_source(
+        template, "saveLift")
+    assert "LIFT_DATE_FIX_KEY" not in template
+    assert "function correctLiftDates(" not in template
 
 
 def _function_source(template, name):
@@ -599,7 +603,7 @@ var window={};
         "contextFor", "contextSplits", "normalizeRun", "fadePct", "runScore",
         "scoreCard", "liftE1rm", "liftBestBefore", "liftPrFor", "liftPrList",
         "setLiftMode", "liftModeButton", "liftRow", "liftForm", "lift", "saveLift",
-        "toast", "go",
+        "localISODate", "toast", "go",
     )
     iife = re.search(r"const RUNS=\[\];\n\(function\(\)\{.*?\n\}\)\(\);", template, re.S)
     assert iife
@@ -649,42 +653,49 @@ if(store["aurora_lift_mode"]!=="advanced")throw new Error("mode not persisted");
     assert proc.returncode == 0, proc.stderr or proc.stdout
 
 
-def test_lift_date_correction_behaves_in_javascript(template):
-    """Shift the two newest sessions once, with no second shift on reload."""
+def test_lift_created_date_fix_behaves_in_javascript(template):
+    """Correct only sessions dated after their own local creation timestamp."""
     node = shutil.which("node")
     if not node:
         pytest.skip("node is not installed; JavaScript behaviour check unavailable")
 
-    key_line = re.search(
-        r"^var LIFT_DATE_FIX_KEY=.*?;$", template, re.M).group(0)
     harness = "\n".join([
         """
 var store={};
 var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(store,k)?store[k]:null},
                   setItem:function(k,v){store[k]=String(v)}};
 """,
-        key_line,
-        _function_source(template, "correctLiftDates"),
+        _function_source(template, "localISODate"),
+        _function_source(template, "correctLiftCreatedDates"),
         """
 var LIFTS=[
-  {date:"2026-11-28",exercise:"Squat"},
-  {date:"2026-12-01",exercise:"Bench"},
-  {date:"2026-11-30",exercise:"Deadlift"}
+  {id:(new Date(2026,11,2,20,0,0).getTime())+"-abc",date:"2026-12-03",exercise:"Bench"},
+  {id:(new Date(2026,10,30,10,0,0).getTime())+"-def",date:"2026-11-30",exercise:"Squat"},
+  {id:(new Date(2026,10,29,10,0,0).getTime())+"-ghi",date:"2026-11-28",exercise:"Row"},
+  {date:"2026-12-01",exercise:"Legacy without id"}
 ];
-correctLiftDates();
-if(LIFTS.map(function(s){return s.date}).join(",")
-   !== "2026-11-28,2026-11-30,2026-11-29")
-  throw new Error("the two newest sessions were not shifted back one day");
-if(store["aurora_lifts"]==null||store["aurora_lift_date_shift_v1"]!=="done")
-  throw new Error("correction was not persisted and marked done");
-correctLiftDates();
-if(LIFTS[1].date!=="2026-11-30"||LIFTS[2].date!=="2026-11-29")
-  throw new Error("correction ran twice");
+if(localISODate(new Date(2026,11,2,20,0,0))!=="2026-12-02")
+  throw new Error("localISODate did not use the local calendar day");
+correctLiftCreatedDates();
+if(LIFTS[0].date!=="2026-12-02")
+  throw new Error("a session ahead of its creation day was not corrected");
+if(LIFTS[1].date!=="2026-11-30")
+  throw new Error("an already-correct session moved");
+if(LIFTS[2].date!=="2026-11-28")
+  throw new Error("a session behind its creation day was moved forward");
+if(LIFTS[3].date!=="2026-12-01")
+  throw new Error("a legacy session without an id moved");
+if(store["aurora_lifts"]==null)
+  throw new Error("the correction was not persisted");
+var once=JSON.stringify(LIFTS);
+correctLiftCreatedDates();
+if(JSON.stringify(LIFTS)!==once)
+  throw new Error("the correction ran twice");
 store={};
-LIFTS=[{date:"2026-12-01",exercise:"Squat"}];
-correctLiftDates();
-if(LIFTS[0].date!=="2026-12-01"||store["aurora_lift_date_shift_v1"])
-  throw new Error("a single session must not be shifted or marked done");
+LIFTS=[{id:(new Date(2026,11,2,9,0,0).getTime())+"-ok",date:"2026-12-02"}];
+correctLiftCreatedDates();
+if(store["aurora_lifts"]!=null)
+  throw new Error("a no-op correction still rewrote storage");
 """,
     ])
     with tempfile.TemporaryDirectory() as tmp:

@@ -260,28 +260,26 @@ const rawSplits=`2026-04-14|13.1|1:59:46|167|89|9:09|1540|1030|8:35,8:51,8:51,8:
 2026-11-11|6.48|1:00:24|155|90|9:19|726|715|9:12,9:07,9:07,9:30,9:37,9:26`;
 const NUTRITION=JSON.parse(localStorage.getItem("aurora_nutrition")||"[]");
 const LIFTS=JSON.parse(localStorage.getItem("aurora_lifts")||"[]");
-// One-time date correction: the two newest sessions were entered a calendar
-// day ahead. Shift only those two back one day, in this browser, then record
-// the correction so a reload or a PWA restore cannot move them a second time.
-var LIFT_DATE_FIX_KEY="aurora_lift_date_shift_v1";
-function correctLiftDates(){
-  if(localStorage.getItem(LIFT_DATE_FIX_KEY))return;
-  var valid=LIFTS.filter(function(s){return s&&/^\d{4}-\d{2}-\d{2}$/.test(String(s.date))})
-    .slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))});
-  if(valid.length<2)return;
-  var changed=0;
-  valid.slice(-2).forEach(function(s){
-    var d=new Date(String(s.date)+"T12:00:00");
-    d.setDate(d.getDate()-1);
-    s.date=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
-      +"-"+String(d.getDate()).padStart(2,"0");
-    changed++;
-  });
-  if(changed!==2)return;
-  localStorage.setItem("aurora_lifts",JSON.stringify(LIFTS));
-  localStorage.setItem(LIFT_DATE_FIX_KEY,"done");
+// Lift dates are the browser's local calendar day. Older builds derived the
+// date from the UTC ISO string, which rolled evening sessions to tomorrow.
+// Correct a session only when its stored date is after the local date of its
+// own creation timestamp, so a reload or a PWA restore cannot move it again.
+function localISODate(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
+    +"-"+String(d.getDate()).padStart(2,"0");
 }
-correctLiftDates();
+function correctLiftCreatedDates(){
+  var changed=false;
+  LIFTS.forEach(function(s){
+    if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(String(s.date)))return;
+    var ms=parseInt(String(s.id||"").split("-")[0],10);
+    if(!isFinite(ms)||ms<=0)return;
+    var created=localISODate(new Date(ms));
+    if(String(s.date)>created){s.date=created;changed=true;}
+  });
+  if(changed)localStorage.setItem("aurora_lifts",JSON.stringify(LIFTS));
+}
+correctLiftCreatedDates();
 // Simple is the default: a felt effort plus any PRs hit. Advanced keeps every
 // set-level field. The choice is per-browser, like the log itself.
 let LIFT_MODE=localStorage.getItem("aurora_lift_mode")==="advanced"?"advanced":"simple";
@@ -1213,7 +1211,7 @@ function saveLift(e){
   var best=liftBestBefore(LIFTS.length);
   var rec={
     id:Date.now()+"-"+Math.random().toString(36).slice(2,8),
-    date:new Date().toISOString().slice(0,10),
+    date:localISODate(new Date()),
     mode:mode,
     bodyweight:(bw==null||bw==="")?null:+bw,
     exercise:mode==="advanced"?(String(f.get("ex")||"").trim()||"not recorded"):null,
