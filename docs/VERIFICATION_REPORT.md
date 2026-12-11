@@ -947,6 +947,31 @@ quick-action sheet, hero and stat cards, runs search, a lap replay and
   contract. Full suite: **919 passed, 2 skipped (921 collected)**. With an empty
   `GARMIN_DATA_DIR`: **898 passed, 23 skipped**. `ruff check .` is clean.
 
+### Live data state at 2026-12-11T02:16Z
+
+The live cloud database and `/api/activities` returned **81 activities**, all with
+unique `activity_id`s and unique dates, after a sync imported the 2026-12-10 run
+(3,460 steps, 4 splits, a fade point). The other cloud-only runs are 2026-12-05
+(4,641 steps, 6 splits) and 2026-12-03 (13,088 steps, 15 splits). `manual_count`
+was 0. The three open timezone reviews are the 2026-12-01, 2026-12-03 and
+2026-12-05 runs, whose local date was derived from the filename and awaits
+confirmation.
+
+The published `garmin_export.csv` and the served page's baked `RUN_CONTEXT` still
+hold the 78-run local corpus through 2026-12-01. The three cloud-only runs
+therefore show steps and splits from `/api/activities` but their archived weather
+is `not recorded` until the next local export or the nightly cloud context
+rebuild. This is a freshness lag, not a duplicate or a lost row: the live feed is
+a superset of the published CSV, with no CSV-only dates. The sync request's
+tunnel response was 503 after the import, so the post-import export/context
+steps did not rewrite the served artifact; the import itself succeeded.
+
+Authenticated browser check of the live page: 81 run cards; a December search
+returned 4 and a no-match search returned the empty state; the 2026-12-10 report
+drew the split chart and replay stepped through its 4 laps; Wrapped totalled 81
+runs, 663.2 mi and 571,038 recorded steps; Data reported 81 rows; the quick sheet
+opened and `go()` closed it; the console had no errors.
+
 ## Not verified
 
 Stated rather than implied:
