@@ -511,7 +511,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v6"
+    assert G.SW_CACHE == "coach-dashboard-v7"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
@@ -746,4 +746,86 @@ def test_template_script_is_valid_javascript(template):
             fh.write(match.group(1))
         proc = subprocess.run([node, "--check", path],
                               capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+
+
+def test_seasonal_wraps_are_local_date_driven_and_offline(template):
+    """Holiday themes are local calendar windows, not a network lookup."""
+    for marker in (
+        "function seasonFor(", "function seasonRuns(",
+        "function birthdayValue(", "function saveBirthday(",
+        "function clearBirthday(", "function seasonSettingsCard(",
+        "aurora_birthday", "Seasonal wraps", "Seasonal Wrapped",
+        "Christmas", "New Year", "Valentine&apos;s Day", "July 4",
+        "Thanksgiving", "Birthday",
+    ):
+        assert marker in template, marker
+    source = _function_source(template, "seasonFor")
+    assert "fetch(" not in source
+    assert "http://" not in source and "https://" not in source
+    # The birthday setting is per-browser, like the lift log.
+    assert "stored only in this browser" in template
+    assert 'localStorage.setItem("aurora_birthday"' in template
+
+
+def test_seasonal_windows_behave_in_javascript(template):
+    """Exercise the real seasonFor function with fixed local dates."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed; JavaScript behaviour check unavailable")
+
+    names = ("isoOf", "parseBirthday", "seasonDayNumber", "seasonDate",
+             "seasonWindow", "seasonFor")
+    harness = "\n".join(
+        [_function_source(template, name) for name in names]
+        + [r"""
+function idAt(day, birthday){
+  var s=seasonFor(new Date(day+"T12:00:00"), birthday||"");
+  return s?s.id:"standard";
+}
+function expect(day, birthday, want){
+  var got=idAt(day,birthday);
+  if(got!==want) throw new Error(day+" birthday="+birthday+" got "+got+" want "+want);
+}
+expect("2026-12-10","","christmas");
+expect("2026-12-01","","christmas");
+expect("2026-12-26","","christmas");
+expect("2026-11-30","","standard");
+expect("2026-12-27","","newyear");
+expect("2027-01-01","","newyear");
+expect("2027-01-02","","newyear");
+expect("2027-01-03","","standard");
+expect("2027-02-07","","valentines");
+expect("2027-02-14","","valentines");
+expect("2027-02-15","","standard");
+expect("2027-06-28","","july4");
+expect("2027-07-05","","july4");
+expect("2027-07-06","","standard");
+expect("2026-11-23","","thanksgiving");
+expect("2026-11-26","","thanksgiving");
+expect("2026-11-29","","thanksgiving");
+expect("2026-11-30","","standard");
+expect("2026-12-24","12-25","birthday");
+expect("2026-12-25","12-25","birthday");
+expect("2026-12-26","12-25","birthday");
+expect("2026-12-27","12-25","newyear");
+expect("2026-06-14","06-15","birthday");
+expect("2026-06-16","06-15","birthday");
+expect("2026-06-17","06-15","standard");
+expect("2026-12-31","12-31","birthday");
+expect("2027-01-01","12-31","birthday");
+expect("2027-01-02","12-31","newyear");
+var s=seasonFor(new Date("2026-12-10T12:00:00"),"");
+if(s.start!=="2026-12-01"||s.end!=="2026-12-26")
+  throw new Error("christmas window "+s.start+" "+s.end);
+var n=seasonFor(new Date("2027-01-01T12:00:00"),"");
+if(n.start!=="2026-12-27"||n.end!=="2027-01-02")
+  throw new Error("new year window "+n.start+" "+n.end);
+"""],
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "seasons.js")
+        with io.open(path, "w", encoding="utf-8") as fh:
+            fh.write(harness)
+        proc = subprocess.run([node, path], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr or proc.stdout
