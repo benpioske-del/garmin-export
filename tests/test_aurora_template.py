@@ -53,6 +53,33 @@ def test_template_is_not_a_static_snapshot(template):
     assert 'fetch("/sync"' in template
 
 
+def test_app_chrome_refresh_keeps_the_live_shell(template):
+    """Adopt the flow's chrome without dropping the live data contract."""
+    # Sticky header, status pill, search and account actions.
+    assert 'class="top-actions"' in template
+    assert 'id="status"' in template
+    assert "function greeting()" in template
+    assert "function command()" in template
+    assert "function account()" in template
+    # Icon navigation and the quick-action sheet are wired, not dead markup.
+    assert 'id="tabs"' in template
+    assert 'id="sheet"' in template
+    assert "function openSheet()" in template
+    assert "function closeSheet()" in template
+    assert "document.getElementById(\"fab\").onclick" in template
+    # Runs search, run replay and Aurora Wrapped read the same RUNS array.
+    assert 'id="runsearch"' in template
+    assert "function filterRuns()" in template
+    assert "function runCards(" in template
+    assert "function replayRun(date)" in template
+    assert 'id="replay-now"' in template
+    assert "function wrapped()" in template
+    assert 'h==="#wrapped"?wrapped()' in template
+    assert 'href="#wrapped"' in template
+    # The live signal card must still be produced by home().
+    assert ',"signal")' in template
+
+
 @pytest.mark.parametrize("marker", [
     "const SUMMARY=",
     "const COACH=",
@@ -482,9 +509,9 @@ def test_live_bootstrap_maps_the_step_field():
     assert "steps: a.steps == null ? null : Number(a.steps)" in G.AURORA_LIVE_SCRIPT
 
 
-def test_service_worker_cache_bumped_for_the_steps_shell():
+def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v5"
+    assert G.SW_CACHE == "coach-dashboard-v6"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
@@ -603,7 +630,7 @@ var window={};
         "contextFor", "contextSplits", "normalizeRun", "fadePct", "runScore",
         "scoreCard", "liftE1rm", "liftBestBefore", "liftPrFor", "liftPrList",
         "setLiftMode", "liftModeButton", "liftRow", "liftForm", "lift", "saveLift",
-        "localISODate", "toast", "go",
+        "localISODate", "toast", "openSheet", "closeSheet", "go",
     )
     iife = re.search(r"const RUNS=\[\];\n\(function\(\)\{.*?\n\}\)\(\);", template, re.S)
     assert iife
