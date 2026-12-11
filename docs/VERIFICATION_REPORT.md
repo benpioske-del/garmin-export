@@ -17,7 +17,7 @@ merged and re-wired. Commands and results are reproduced as observed.
 
 ```
 $ python -m pytest
-918 passed, 2 skipped (920 collected)
+919 passed, 2 skipped (921 collected)
 ```
 
 The same suite passes with an empty `GARMIN_DATA_DIR` and no local FIT corpus:
@@ -921,8 +921,31 @@ Observed on the live corpus after the fix:
   `tests/test_fit_reader_elevation.py` covers `total_strides`, `total_steps`,
   missing and zero; the template tests pin the step markers and the v5 cache.
 
-Full suite: **918 passed, 2 skipped (920 collected)**. Clean checkout with no
-FIT corpus or database: **896 passed, 24 skipped**. `ruff check .` is clean.
+Full suite: **919 passed, 2 skipped (921 collected)**. Clean checkout with no
+FIT corpus or database: **897 passed, 24 skipped**. `ruff check .` is clean.
+
+## 2026-12-10 verification: CrewAI static snapshot recovered, chrome integrated
+
+CrewAI commit `00407dc` replaced the committed template with a 148-line static
+snapshot: a hardcoded `const raw=` block, no `fetch`, no `/sync`, no steps or
+weather, CDN Chart.js and the old `aurora:owner:` storage keys. The live shell
+from `8eeee36` was restored and the useful flow chrome was integrated instead:
+sticky header, status pill, search and account actions, icon navigation, a
+quick-action sheet, hero and stat cards, runs search, a lap replay and
+`#wrapped`.
+
+- Live markers survive: `#app .card.signal`, `#nutrition-hook`, 25 chart boxes,
+  `syncGarmin`, `fetch("/sync")`, the run and lift forms, and the
+  `RUN_CONTEXT` copies.
+- `openSheet()`/`closeSheet()` back the FAB, and `go()` closes the sheet before
+  it navigates, so a quick action cannot leave the overlay open.
+- Runs search filters the same `RUNS` array; replay walks that run's recorded
+  splits and never invents a missing lap; Wrapped totals only recorded values.
+- The service-worker cache moved to `coach-dashboard-v6` so an installed PWA
+  drops the old shell.
+- Tests: `tests/test_aurora_template.py` now pins the chrome alongside the live
+  contract. Full suite: **919 passed, 2 skipped (921 collected)**. With an empty
+  `GARMIN_DATA_DIR`: **898 passed, 23 skipped**. `ruff check .` is clean.
 
 ## Not verified
 

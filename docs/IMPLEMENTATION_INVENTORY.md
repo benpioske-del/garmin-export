@@ -352,17 +352,23 @@ date is the browser's local calendar day rather than the UTC day, which used to
 roll an evening session to tomorrow. `correctLiftCreatedDates()` repairs an
 earlier session only when its stored date is after the local date of its own
 `id` timestamp; it is idempotent and leaves already-correct or legacy sessions
-without a timestamp untouched. The PWA cache is `coach-dashboard-v5` to deliver
-the corrected shell and the new step field to an installed app.
+without a timestamp untouched. The PWA cache is `coach-dashboard-v6` to deliver
+the refreshed shell and the step field to an installed app.
 
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
-and every analysis chart while the server kept injecting the live bootstrap. The
-committed file keeps the new visual design and re-wires all of it; both committed
-data snapshots are injected at build time and `normalizeRun()` accepts the
-snapshot and live `/api/activities` schemas. `tests/test_aurora_template.py` (25
-tests) pins the hooks, chart slots, synchronous draw, inline form binding and
-importer shapes so a future rewrite cannot silently drop them again.
+and every analysis chart while the server kept injecting the live bootstrap. It
+did it again in `00407dc` on 2026-12-10: 148 lines, a `const raw=` snapshot, no
+`fetch`, no `/sync`, no steps or weather. The recovery keeps the live shell and
+adopts the useful chrome from that flow instead of replacing the data layer: a
+sticky header with a status pill, search and account actions, icon navigation, a
+quick-action sheet, hero and stat cards, runs search, a per-run lap replay, and
+an Aurora Wrapped view. `#wrapped` is a view over the same `RUNS`, `LIFTS` and
+`NUTRITION` arrays, not a new API route. Both committed data snapshots are
+injected at build time and `normalizeRun()` accepts the snapshot and live
+`/api/activities` schemas. `tests/test_aurora_template.py` pins the live hooks,
+chart slots, synchronous draw, inline form binding, importer shapes and the new
+chrome so a future rewrite cannot silently drop them again.
 
 `GET /api/activities` also carries the device summary fields the charts read
 (`title`, `calories`, `avg_cadence`, `max_cadence`, `avg_pace_s_per_mi`,

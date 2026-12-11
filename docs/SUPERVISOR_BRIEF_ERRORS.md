@@ -2058,3 +2058,45 @@ stored one calendar day ahead again.
   without an id is ignored, a second call changes nothing, and a no-op does not
   rewrite storage. The full suite remains **918 passed, 2 skipped (920
   collected)** and `ruff check .` is clean.
+
+# Thirty-fourth correction: 2026-12-10, CrewAI static snapshot returned
+
+## The gap
+
+CrewAI commit `00407dc` replaced `flow_outputs/aurora_dashboard.html` with a
+148-line, 32 KB static snapshot. It used a hardcoded `const raw=` block, had no
+`fetch` or `/sync`, carried no steps or archived weather, loaded Chart.js from
+`cdn.jsdelivr.net`, and used the old `aurora:owner:` storage keys. The live
+shell at `8eeee36` was 133 KB and held the Garmin sync, the live API data layer,
+the nutrition hook, the 25 analysis charts and the local lift log. Northflank
+builds `main`, so committing that snapshot would have replaced the live app with
+stale data, and the injected bootstrap would then paint the signal card and
+throw partway through.
+
+## What changed
+
+- The live shell from `8eeee36` was restored as the base. The flow's data layer
+  was rejected again; only its useful chrome was adopted.
+- Adopted the sticky header, status pill, search and account actions, icon
+  navigation, quick-action sheet, hero and stat cards, runs search, a per-run lap
+  replay and an Aurora Wrapped view.
+- `#wrapped` is a view over the same `RUNS`, `LIFTS` and `NUTRITION` arrays and
+  does not add an API route. Runs search filters the same array. Replay steps
+  through a run's recorded splits and never invents a missing lap.
+- `openSheet()`/`closeSheet()` now back the FAB, and `go()` closes the sheet
+  before navigating, so a quick action cannot leave the overlay open.
+- The live signal card still comes from `home()` as `card(..., "signal")`, and
+  every live/test marker is preserved: `#app .card.signal`,
+  `id="nutrition-hook"`, 25 `class="chartbox"` slots, the chart canvas ids,
+  `syncGarmin`, `fetch("/sync")`, the run and lift forms, and the `RUN_CONTEXT`
+  copies.
+- The service-worker cache moved to `coach-dashboard-v6` so a phone drops the
+  v5 shell and receives the refreshed app.
+- `tests/test_aurora_template.py` pins the new chrome and passes 58 tests. The
+  full suite is **919 passed, 2 skipped (921 collected)**; with an empty
+  `GARMIN_DATA_DIR` it is **898 passed, 23 skipped**. `ruff check .` is clean.
+
+The lesson is the same as the twenty-first correction: a flow commit that only
+touches `flow_outputs/aurora_dashboard.html` is not automatically an upgrade.
+Diff it against the live shell and keep the shell's API, sync and chart
+contract before committing.
