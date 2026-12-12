@@ -511,7 +511,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v7"
+    assert G.SW_CACHE == "coach-dashboard-v8"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
@@ -753,18 +753,26 @@ def test_seasonal_wraps_are_local_date_driven_and_offline(template):
     """Holiday themes are local calendar windows, not a network lookup."""
     for marker in (
         "function seasonFor(", "function seasonRuns(",
-        "function wrapYearFor(", "function birthdayValue(",
+        "function wrapYearFor(", "function yearEndSeason(",
+        "function applySeasonTheme(", "document.body.className",
+        "function birthdayValue(",
         "function saveBirthday(", "function clearBirthday(",
         "function seasonSettingsCard(",
         "aurora_birthday", "Seasonal wraps", "Seasonal Wrapped",
         "Key data recorded in ", '"runs in "+wrapYear',
         "Christmas", "New Year", "Valentine&apos;s Day", "July 4",
         "Thanksgiving", "Birthday",
+        "body.season-christmas", "body.season-newyear",
+        "body.season-valentines", "body.season-birthday",
+        "body.season-july4", "body.season-thanksgiving",
     ):
         assert marker in template, marker
     source = _function_source(template, "seasonFor")
     assert "fetch(" not in source
     assert "http://" not in source and "https://" not in source
+    theme_source = _function_source(template, "applySeasonTheme")
+    assert "fetch(" not in theme_source
+    assert "http://" not in theme_source and "https://" not in theme_source
     # The birthday setting is per-browser, like the lift log.
     assert "stored only in this browser" in template
     assert 'localStorage.setItem("aurora_birthday"' in template
@@ -777,7 +785,7 @@ def test_seasonal_windows_behave_in_javascript(template):
         pytest.skip("node is not installed; JavaScript behaviour check unavailable")
 
     names = ("isoOf", "parseBirthday", "seasonDayNumber", "seasonDate",
-             "seasonWindow", "seasonFor", "wrapYearFor")
+             "seasonWindow", "seasonFor", "wrapYearFor", "yearEndSeason")
     harness = "\n".join(
         [_function_source(template, name) for name in names]
         + [r"""
@@ -832,6 +840,15 @@ if(wy("2027-01-01")!==2026) throw new Error("Jan 1 wrapped the wrong year");
 if(wy("2027-01-02")!==2026) throw new Error("Jan 2 wrapped the wrong year");
 if(wy("2027-01-03")!==2027) throw new Error("outside New Year moved the year");
 if(wy("2026-12-10")!==2026) throw new Error("Christmas moved the year");
+if(yearEndSeason(seasonFor(new Date("2026-12-10T12:00:00"),""))!==true)
+  throw new Error("Christmas should be a year-end wrap");
+if(yearEndSeason(seasonFor(new Date("2026-12-27T12:00:00"),""))!==true)
+  throw new Error("New Year should be a year-end wrap");
+if(yearEndSeason(seasonFor(new Date("2027-02-14T12:00:00"),""))!==false)
+  throw new Error("Valentine's should use its window");
+if(yearEndSeason(seasonFor(new Date("2026-11-26T12:00:00"),""))!==false)
+  throw new Error("Thanksgiving should use its window");
+if(yearEndSeason(null)!==false) throw new Error("no season cannot be year-end");
 """],
     )
     with tempfile.TemporaryDirectory() as tmp:

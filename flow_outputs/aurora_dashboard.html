@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#050810;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.1);--muted:#91a0b7;--text:#f4f7fb;--cyan:#00f5ff;--violet:#7c3aed;--green:#10ffa0;--amber:#ffb300;--red:#ff3d5a}
+:root{--bg:#050810;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.1);--muted:#91a0b7;--text:#f4f7fb;--cyan:#00f5ff;--violet:#7c3aed;--green:#10ffa0;--amber:#ffb300;--red:#ff3d5a;--top-bg:#050810cc;--nav-bg:#050810e8;--sheet-bg:#0b1120;--th-bg:#0b1120}
 *{box-sizing:border-box}
 html{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
 body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,#24114c 0,transparent 35%),radial-gradient(circle at 100% 20%,#073d4a 0,transparent 30%),#050810}
@@ -52,7 +52,7 @@ canvas{max-height:280px}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-size:11px;min-width:650px}
 th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--cyan);position:sticky;top:0;background:#0b1120}
+th{color:var(--cyan);position:sticky;top:0;background:var(--th-bg)}
 .empty{padding:24px;text-align:center;border:1px dashed #ffffff2b;border-radius:16px;color:var(--muted)}
 .empty strong{display:block;color:var(--text);margin-bottom:8px}
 .form{display:grid;gap:12px}
@@ -94,18 +94,18 @@ th{color:var(--cyan);position:sticky;top:0;background:#0b1120}
 .run-card:hover{border-color:#00f5ff88}
 /* App-chrome refresh: sticky header, icon navigation, sheet and new views. */
 .app{padding:0 16px 100px}
-.top{position:sticky;top:0;z-index:6;height:68px;display:flex;align-items:center;justify-content:space-between;margin:0 -16px 18px;padding:0 16px;background:#050810cc;backdrop-filter:blur(18px);border-bottom:1px solid #ffffff0a}
+.top{position:sticky;top:0;z-index:6;height:68px;display:flex;align-items:center;justify-content:space-between;margin:0 -16px 18px;padding:0 16px;background:var(--top-bg);backdrop-filter:blur(18px);border-bottom:1px solid #ffffff0a}
 .top-actions{display:flex;align-items:center;gap:8px}
 .icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:18px}
 .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--violet),var(--cyan));color:#041016;font-weight:900}
-.nav{position:fixed;z-index:9;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px max(10px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom));background:#050810e8;backdrop-filter:blur(20px);border-top:1px solid var(--line)}
+.nav{position:fixed;z-index:9;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px max(10px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom));background:var(--nav-bg);backdrop-filter:blur(20px);border-top:1px solid var(--line)}
 .nav a{display:grid;gap:2px;justify-items:center;min-width:50px;padding:5px 8px;border-radius:12px;color:var(--muted);font-size:9px;letter-spacing:.05em}
 .nav a.active{color:var(--cyan);background:#00f5ff0d}
 .nav b{font-size:18px;line-height:1}
 .fab{bottom:78px;right:16px;z-index:8;box-shadow:0 10px 30px #0008,0 0 25px #00f5ff33}
 .sheet{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:flex-end;border:0;border-radius:0;padding:0}
 .sheet.open{display:flex}
-.sheet-inner{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet-inner{width:100%;background:var(--sheet-bg);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .sheet button{display:block;width:100%;margin:7px 0;padding:14px 15px;border-radius:12px;background:#ffffff0a;text-align:left;font-weight:600}
 .grid>.card{margin:0}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -143,6 +143,29 @@ th{color:var(--cyan);position:sticky;top:0;background:#0b1120}
 .season-bg-birthday{background:linear-gradient(135deg,#3a2a05cc,#052f3dcc);border-color:#ffd16666}
 .season-bg-july4{background:linear-gradient(135deg,#0b1f4acc,#3d0d16cc);border-color:#60a5fa66}
 .season-bg-thanksgiving{background:linear-gradient(135deg,#3d220bcc,#2a1405cc);border-color:#ffa24d66}
+/* Page-wide seasonal chrome. render() sets one body class from the same
+   local-date window; outside a window the dashboard keeps its normal look. */
+body[class*="season-"] .card{border-color:var(--season-line,#ffffff1a)}
+body[class*="season-"] .top{border-bottom-color:var(--season-line,#ffffff1a)}
+body[class*="season-"] .nav{border-top-color:var(--season-line,#ffffff1a)}
+body.season-christmas{--bg:#06120d;--top-bg:#06120de6;--nav-bg:#06120df2;--sheet-bg:#0b1a13;--th-bg:#0b1a13;--cyan:#ff9aae;--violet:#1e9e6e;--season-accent:#ff9aae;--season-line:#ff9aae2e;
+  background:radial-gradient(circle at 8% -4%,#5a1228 0,transparent 36%),radial-gradient(circle at 96% 8%,#0b3a2a 0,transparent 32%),radial-gradient(circle at 60% 100%,#2a0a16 0,transparent 42%),linear-gradient(170deg,#06120d,#070b12 55%,#120710)}
+body.season-christmas:before{opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='12' cy='18' r='1.6'/%3E%3Ccircle cx='64' cy='8' r='1'/%3E%3Ccircle cx='98' cy='42' r='1.8'/%3E%3Ccircle cx='34' cy='72' r='1.1'/%3E%3Ccircle cx='82' cy='96' r='1.5'/%3E%3Ccircle cx='14' cy='108' r='1'/%3E%3C/g%3E%3C/svg%3E");background-size:120px 120px}
+body.season-newyear{--bg:#0a0918;--top-bg:#0a0918e6;--nav-bg:#0a0918f2;--sheet-bg:#12102a;--th-bg:#12102a;--cyan:#ffd166;--violet:#6d4aff;--season-accent:#ffd166;--season-line:#ffd1662e;
+  background:radial-gradient(circle at 12% -4%,#2a1a05 0,transparent 36%),radial-gradient(circle at 92% 6%,#1a0b3d 0,transparent 34%),radial-gradient(circle at 55% 100%,#0b1a3d 0,transparent 42%),linear-gradient(170deg,#0a0918,#070812 55%,#0e0a1f)}
+body.season-newyear:before{opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='130' height='130'%3E%3Cg fill='%23ffd166'%3E%3Ccircle cx='16' cy='20' r='1.4'/%3E%3Ccircle cx='70' cy='10' r='1'/%3E%3Ccircle cx='110' cy='46' r='1.6'/%3E%3Ccircle cx='38' cy='78' r='1'/%3E%3Ccircle cx='92' cy='104' r='1.3'/%3E%3C/g%3E%3C/svg%3E");background-size:130px 130px}
+body.season-valentines{--bg:#140812;--top-bg:#140812e6;--nav-bg:#140812f2;--sheet-bg:#210d1c;--th-bg:#210d1c;--cyan:#ff9ab5;--violet:#b21f5b;--season-accent:#ff9ab5;--season-line:#ff9ab52e;
+  background:radial-gradient(circle at 10% -4%,#4a0d24 0,transparent 38%),radial-gradient(circle at 94% 10%,#2c0d1a 0,transparent 34%),linear-gradient(170deg,#140812,#0b0710 55%,#1a0712)}
+body.season-valentines:before{opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23ff9ab5'%3E%3Ccircle cx='12' cy='16' r='1.5'/%3E%3Ccircle cx='52' cy='8' r='1'/%3E%3Ccircle cx='74' cy='40' r='1.4'/%3E%3Ccircle cx='28' cy='64' r='1'/%3E%3Ccircle cx='66' cy='78' r='1.2'/%3E%3C/g%3E%3C/svg%3E");background-size:90px 90px}
+body.season-birthday{--bg:#0d0b14;--top-bg:#0d0b14e6;--nav-bg:#0d0b14f2;--sheet-bg:#171326;--th-bg:#171326;--cyan:#ffd166;--violet:#00b8a9;--season-accent:#ffd166;--season-line:#ffd1662e;
+  background:radial-gradient(circle at 8% -4%,#3a2a05 0,transparent 36%),radial-gradient(circle at 94% 8%,#052f3d 0,transparent 32%),linear-gradient(170deg,#0d0b14,#090811 55%,#120a1f)}
+body.season-birthday:before{opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cg%3E%3Ccircle cx='12' cy='18' r='1.5' fill='%23ffd166'/%3E%3Ccircle cx='46' cy='8' r='1.2' fill='%2300b8a9'/%3E%3Ccircle cx='78' cy='32' r='1.4' fill='%23ff9ab5'/%3E%3Ccircle cx='30' cy='64' r='1.1' fill='%2300b8a9'/%3E%3Ccircle cx='84' cy='82' r='1.5' fill='%23ffd166'/%3E%3C/g%3E%3C/svg%3E");background-size:100px 100px}
+body.season-july4{--bg:#08101f;--top-bg:#08101fe6;--nav-bg:#08101ff2;--sheet-bg:#101a2e;--th-bg:#101a2e;--cyan:#7db5ff;--violet:#d7263d;--season-accent:#7db5ff;--season-line:#7db5ff2e;
+  background:radial-gradient(circle at 10% -4%,#0b1f4a 0,transparent 38%),radial-gradient(circle at 94% 8%,#3d0d16 0,transparent 32%),linear-gradient(170deg,#08101f,#070a12 55%,#160912)}
+body.season-july4:before{opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Cg%3E%3Ccircle cx='14' cy='18' r='1.3' fill='%237db5ff'/%3E%3Ccircle cx='54' cy='8' r='1' fill='%23ffffff'/%3E%3Ccircle cx='92' cy='34' r='1.4' fill='%23d7263d'/%3E%3Ccircle cx='30' cy='70' r='1.1' fill='%23ffffff'/%3E%3Ccircle cx='78' cy='92' r='1.3' fill='%237db5ff'/%3E%3C/g%3E%3C/svg%3E");background-size:110px 110px}
+body.season-thanksgiving{--bg:#140d08;--top-bg:#140d08e6;--nav-bg:#140d08f2;--sheet-bg:#22150c;--th-bg:#22150c;--cyan:#ffb066;--violet:#b45309;--season-accent:#ffb066;--season-line:#ffb0662e;
+  background:radial-gradient(circle at 10% -4%,#3d220b 0,transparent 38%),radial-gradient(circle at 94% 8%,#2a1405 0,transparent 34%),linear-gradient(170deg,#140d08,#0c0806 55%,#1f1206)}
+body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cg fill='%23ffb066'%3E%3Ccircle cx='14' cy='18' r='1.4'/%3E%3Ccircle cx='58' cy='10' r='1'/%3E%3Ccircle cx='86' cy='38' r='1.3'/%3E%3Ccircle cx='32' cy='68' r='1.1'/%3E%3Ccircle cx='76' cy='86' r='1.4'/%3E%3C/g%3E%3C/svg%3E");background-size:100px 100px}
 @media(prefers-reduced-motion:reduce){.season-hero:after{display:none}}
 @media(max-width:640px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.top{margin:0 0 18px;padding:0}.app{padding-bottom:35px}.nav{position:static;justify-content:flex-start;gap:6px;background:none;border:0;padding:0 0 14px}.nav a{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px}.nav b{font-size:15px}.fab{bottom:26px;right:24px}}
@@ -607,10 +630,22 @@ function wrapYearFor(now,season){
   var d=now?new Date(now):new Date(),y=d.getFullYear();
   return (season&&season.id==="newyear"&&d.getMonth()===0)?y-1:y;
 }
+// Christmas and New Year are the end-of-year recap, so both scope to the
+// calendar year rather than the short holiday window.
+function yearEndSeason(season){return !!season&&(season.id==="christmas"||season.id==="newyear")}
+var THEME_COLORS={christmas:"#06120d",newyear:"#0a0918",valentines:"#140812",birthday:"#0d0b14",july4:"#08101f",thanksgiving:"#140d08"};
+function applySeasonTheme(){
+  var season=seasonFor(new Date(),birthdayValue());
+  var cls=String(document.body.className||"").split(/\s+/).filter(function(c){return c&&c.indexOf("season-")!==0});
+  if(season)cls.push("season-"+season.id);
+  document.body.className=cls.join(" ");
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",season?(THEME_COLORS[season.id]||"#050810"):"#050810");
+}
 function seasonSettingsCard(){
   var s=seasonFor(new Date(),birthdayValue());
   return card('<div class="eyebrow">Seasonal wraps</div><div class="h2">Automatic holiday themes</div>'
-    +'<p class="muted">Christmas (Dec 1-26), New Year (Dec 27-Jan 2), Valentine&apos;s Day (Feb 7-14), July 4 (Jun 28-Jul 5), Thanksgiving week, and an optional birthday. Outside those windows the dashboard stays standard.</p>'
+    +'<p class="muted">Christmas (Dec 1-26), New Year (Dec 27-Jan 2), Valentine&apos;s Day (Feb 7-14), July 4 (Jun 28-Jul 5), Thanksgiving week, and an optional birthday. The theme covers the whole dashboard while active. Christmas and New Year recap the calendar year; the other themes recap their window. Outside those windows the dashboard stays standard.</p>'
     +'<div class="toolbar"><input id="birthday" placeholder="Birthday MM-DD" inputmode="numeric" maxlength="5" value="'+esc(birthdayValue())+'"><button class="btn secondary" onclick="saveBirthday()">Save</button><button class="btn secondary" onclick="clearBirthday()">Clear</button></div>'
     +'<p class="muted">Right now: '+esc(s?s.label:"standard")+'. The birthday is stored only in this browser; no server route and no profile field.</p>');
 }
@@ -882,10 +917,12 @@ function home(){
   var score=runScore(r);
   var today=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   var season=seasonFor(new Date(),birthdayValue());
+  var isYearEnd=yearEndSeason(season);
   var heroClass="hero"+(season?" season-hero season-"+season.id+" season-bg-"+season.id:"");
   var heroNote=season?season.note:"Your training command centre.";
   var seasonLine=season?'<div class="row" style="margin-top:14px"><span class="season-chip"><b>'+season.glyph+'</b>'+esc(season.label)+'</span><a class="chip" href="#wrapped">Seasonal Wrapped</a></div>':"";
-  var seasonTitle=season?(season.id==="newyear"?("Your "+wrapYearFor(new Date(),season)+" in motion."):season.title):"Your year in motion";
+  var seasonTitle=season?(isYearEnd?("Your "+wrapYearFor(new Date(),season)+" in motion."):season.title):"Your year in motion";
+  var seasonCopy=season?(isYearEnd?("Key data recorded in "+wrapYearFor(new Date(),season)+", added up."):("Runs, miles, steps and lifts from the "+esc(season.label)+" window.")):"Every retained run, added up.";
   return '<section class="view">'
     +'<div class="'+heroClass+'"><div class="eyebrow">'+esc(today)+(season?' &middot; '+esc(season.label):'')+'</div><h1 class="title">Good '+greeting()+',<br><span class="num">athlete.</span></h1><p class="muted">'+esc(heroNote)+'</p>'+seasonLine+'</div>'
     +'<div class="sync"><span><b>'+total+'</b> runs tracked</span><span><b>'+esc(SUMMARY.latest_run_date)+'</b> latest</span><span><b>'+latestMiles+' mi</b> latest distance</span><span id="syncstatus" class="muted" style="flex:1 1 160px;text-align:right">'+esc(SYNC_STATUS)+'</span><button class="btn secondary" style="min-height:36px;padding:8px 12px" onclick="syncGarmin(this)">Sync Garmin now</button></div>'
@@ -905,7 +942,7 @@ function home(){
     +card('<div class="eyebrow">Needs your attention</div><div class="list"><p class="risk">&bull; ACWR is '+acwr+'.</p><p class="risk">&bull; Long-run durability needs review.</p><p class="risk">&bull; Lifting and nutrition logs are incomplete.</p></div>')
     +'<div class="grid g2">'
     +card('<div class="eyebrow">Analysis</div><div class="h2">Find the signal</div><p class="muted">Charts across volume, intensity, pacing and consistency.</p><a class="chip" href="#analysis">Open analysis</a>')
-    +card('<div class="eyebrow">Aurora Wrapped'+(season?' &middot; '+esc(season.label):'')+'</div><div class="h2">'+esc(seasonTitle)+'</div><p class="muted">'+(season?'Runs, miles, steps and lifts from the '+esc(season.label)+' window.':"Every retained run, added up.")+'</p><a class="chip" href="#wrapped">Open Wrapped</a>')
+    +card('<div class="eyebrow">Aurora Wrapped'+(season?' &middot; '+esc(season.label):'')+'</div><div class="h2">'+esc(seasonTitle)+'</div><p class="muted">'+seasonCopy+'</p><a class="chip" href="#wrapped">Open Wrapped</a>')
     +'</div>'
     +'</section>';
 }
@@ -1384,12 +1421,15 @@ function analysis(){
 function wrapped(){
   var now=new Date();
   var season=seasonFor(now,birthdayValue());
+  var isYearEnd=yearEndSeason(season);
   var isNewYear=!!season&&season.id==="newyear";
   var wrapYear=wrapYearFor(now,season);
   var prefix=String(wrapYear)+"-";
-  var scopeRuns=isNewYear?RUNS.filter(function(r){return String(r.date).indexOf(prefix)===0}):RUNS;
-  var scopeLifts=isNewYear?LIFTS.filter(function(s){return String(s.date).indexOf(prefix)===0}):LIFTS;
-  var scopeNutrition=isNewYear?NUTRITION.filter(function(n){return String(n.date).indexOf(prefix)===0}):NUTRITION;
+  function inYear(item){return String(item.date).indexOf(prefix)===0}
+  function inWindow(item){return String(item.date)>=season.start&&String(item.date)<=season.end}
+  var scopeRuns=season?(isYearEnd?RUNS.filter(inYear):seasonRuns(season)):RUNS;
+  var scopeLifts=season?(isYearEnd?LIFTS.filter(inYear):LIFTS.filter(inWindow)):LIFTS;
+  var scopeNutrition=season?(isYearEnd?NUTRITION.filter(inYear):NUTRITION.filter(inWindow)):NUTRITION;
   var totalMiles=scopeRuns.reduce(function(a,r){return a+(r.distance||0)},0);
   var totalSec=scopeRuns.reduce(function(a,r){return a+(r.time?sec(r.time):0)},0);
   var withTime=scopeRuns.filter(function(r){return r.time}).length;
@@ -1402,42 +1442,31 @@ function wrapped(){
   var fuelRuns=scopeRuns.filter(function(r){return r.fuel}).length;
   var first=scopeRuns.length?scopeRuns[0].date:"not recorded";
   var latest=scopeRuns.length?scopeRuns[scopeRuns.length-1].date:"not recorded";
-  var seasonRunsNow=(season&&!isNewYear)?seasonRuns(season):[];
-  var seasonMiles=seasonRunsNow.reduce(function(a,r){return a+(r.distance||0)},0);
-  var seasonStepRuns=seasonRunsNow.filter(function(r){return r.steps!=null});
-  var seasonSteps=seasonStepRuns.reduce(function(a,r){return a+Number(r.steps)},0);
-  var seasonLifts=(season&&!isNewYear)?LIFTS.filter(function(s){return String(s.date)>=season.start&&String(s.date)<=season.end}):[];
-  var seasonBlock=(season&&!isNewYear)?card('<div class="eyebrow">'+esc(season.label)+' at a glance</div><div class="h2">'+esc(season.window)+'</div>'
-    +'<div class="grid g4">'
-    +'<div><div class="stat">'+seasonRunsNow.length+'</div><div class="muted">runs</div></div>'
-    +'<div><div class="stat">'+Number(seasonMiles).toFixed(1)+'</div><div class="muted">miles</div></div>'
-    +'<div><div class="stat">'+(seasonStepRuns.length?Number(seasonSteps).toLocaleString():"not recorded")+'</div><div class="muted">steps recorded</div></div>'
-    +'<div><div class="stat">'+seasonLifts.length+'</div><div class="muted">lift sessions</div></div>'
-    +'</div><p class="muted">'+esc(season.note)+' Only recorded steps are summed; a missing stride count stays blank.</p>'):"";
   function tile(num,label,note){
     return card('<div class="num">'+num+'</div><div class="muted">'+label+'</div>'+(note?'<p class="muted">'+note+'</p>':''));
   }
   var heroClass="hero"+(season?" season-hero season-"+season.id+" season-bg-"+season.id:"");
   var wrappedClass="view wrapped"+(season?" season-wrapped season-"+season.id:"");
-  var wrappedTitle=isNewYear?("Your "+wrapYear+" in motion."):(season?season.title:"Your year in motion.");
-  var wrappedNote=isNewYear?("Key data recorded in "+wrapYear+", added up. Nothing is projected.")
+  var wrappedTitle=isYearEnd?("Your "+wrapYear+" in motion."):(season?season.title:"Your year in motion.");
+  var wrappedNote=isYearEnd?("Key data recorded in "+wrapYear+", added up. Nothing is projected.")
     :(season?(season.note+" Window: "+season.window+"."):("Everything retained from "+first+" to "+latest+", added up. Nothing is projected."));
-  var yearNote=isNewYear?(scopeRuns.length?(" From "+first+" to "+latest+"."):(" No run was recorded in "+wrapYear+".")):"";
+  var yearNote=isYearEnd?(scopeRuns.length?(" From "+first+" to "+latest+"."):(" No run was recorded in "+wrapYear+".")):"";
+  var runsLabel=isYearEnd?("runs in "+wrapYear):(season?"runs in this window":"runs retained");
+  var liftsNote=isYearEnd?("Logged in "+wrapYear+" in this browser."):(season?"Logged in this window in this browser.":"Logged in this browser.");
   return '<section class="'+wrappedClass+'">'
     +'<a class="back" href="#home">&larr; Home</a>'
     +'<div class="'+heroClass+'"><div class="eyebrow">Aurora Wrapped'+(season?' &middot; '+esc(season.label):'')+'</div><h1 class="title">'+esc(wrappedTitle)+'</h1><p class="muted">'+esc(wrappedNote)+esc(yearNote)+'</p></div>'
-    +seasonBlock
     +'<div class="grid g2">'
-    +tile(scopeRuns.length,isNewYear?("runs in "+wrapYear):"runs retained","Every stored activity, device or manual.")
+    +tile(scopeRuns.length,runsLabel,"Every stored activity, device or manual.")
     +tile(Number(totalMiles).toFixed(1),"miles covered","Sum of recorded distances.")
     +tile(withTime?esc(durStr(totalSec)):"not recorded","time on feet",withTime?("Across "+withTime+" runs with a recorded duration."):"No run has a recorded duration.")
     +tile(longest?longest.distance+" mi":"not recorded","longest run",longest?("On "+esc(longest.date)+"."):"No runs yet.")
     +tile(best5.length?mss(Math.min.apply(null,best5))+"/mi":"not recorded","fastest 5K pace","Best recorded 5K split pace.")
     +tile(stepRuns.length?Number(steps).toLocaleString():"not recorded","steps recorded",stepRuns.length?("From "+stepRuns.length+" runs with a stride count."):"No run recorded strides.")
-    +tile(scopeLifts.length,"lift sessions",isNewYear?("Logged in "+wrapYear+" in this browser."):"Logged in this browser.")
+    +tile(scopeLifts.length,"lift sessions",liftsNote)
     +tile(prs,"lifting PRs","Simple or advanced sessions.")
     +'</div>'
-    +(isNewYear?"":card('<div class="eyebrow">Fuel and consistency</div><div class="grid g3"><div><div class="stat">'+fuelRuns+'</div><div class="muted">runs with intake</div></div><div><div class="stat">'+scopeNutrition.length+'</div><div class="muted">nutrition days</div></div><div><div class="stat">'+(scopeRuns.length?Math.round(totalMiles/Math.max(1,scopeRuns.length)*10)/10:0)+'</div><div class="muted">avg miles / run</div></div></div>'))
+    +(isYearEnd?"":card('<div class="eyebrow">Fuel and consistency</div><div class="grid g3"><div><div class="stat">'+fuelRuns+'</div><div class="muted">runs with intake</div></div><div><div class="stat">'+scopeNutrition.length+'</div><div class="muted">nutrition days</div></div><div><div class="stat">'+(scopeRuns.length?Math.round(totalMiles/Math.max(1,scopeRuns.length)*10)/10:0)+'</div><div class="muted">avg miles / run</div></div></div>'))
     +card('<p class="muted">Wrapped is descriptive only. A blank stays blank: steps, time and intake are only counted when they were recorded.</p>')
     +'</section>';
 }
@@ -1665,6 +1694,7 @@ function drawAnalysis(){
 }
 
 function render(){
+  applySeasonTheme();
   if(replayTimer){clearInterval(replayTimer);replayTimer=null}
   charts.forEach(function(c){c.destroy()});
   charts=[];

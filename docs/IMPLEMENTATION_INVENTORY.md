@@ -353,7 +353,7 @@ roll an evening session to tomorrow. `correctLiftCreatedDates()` repairs an
 earlier session only when its stored date is after the local date of its own
 `id` timestamp; it is idempotent and leaves already-correct or legacy sessions
 without a timestamp untouched. The PWA cache is `coach-dashboard-v6` for that
-fix; the seasonal release bumps it to `coach-dashboard-v7`.
+fix; the seasonal release bumps it to `coach-dashboard-v8`.
 
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
@@ -377,13 +377,18 @@ Feb 7-14, July 4 Jun 28-Jul 5, Thanksgiving from the Monday before the US
 fourth Thursday through the Sunday after it, and an optional birthday stored
 only in `localStorage` as `aurora_birthday` (`MM-DD`) across the day before, the
 day of and the day after. A birthday wins when windows overlap. The themes are
-CSS gradients and glyphs with no external asset and no new route. The home hero
-and Wrapped page share the active chip and copy. `#wrapped` is scoped by
-`seasonRuns()` for a holiday and by `wrapYearFor()` for New Year, which recaps
-the year that just ended on Jan 1-2 and the current year on Dec 27-31, keeps the
-key tiles and drops the fuel card. A missing step count stays blank and a
-recorded zero stays zero. The behavior is exercised by running the real
-`seasonFor()` and `wrapYearFor()` under Node at fixed local dates.
+CSS gradients, data-URI dots and glyphs with no external asset and no new route.
+`render()` calls `applySeasonTheme()`, which sets a `season-<id>` class on the
+body; that recolors the whole dashboard background, header, navigation, cards
+and accents, not just the hero. The home hero and Wrapped page share the active
+chip and copy. Christmas and New Year are the end-of-year recap and both scope
+`#wrapped` to the calendar year: `yearEndSeason()` selects them, `seasonRuns()`
+drives the other themes, and `wrapYearFor()` recaps the year that just ended on
+Jan 1-2 and the current year on Dec 27-31. The year-end view keeps the key tiles
+and drops the fuel card; the range line names the first and last recorded run
+in that year. A missing step count stays blank and a recorded zero stays zero.
+The behavior is exercised by running the real `seasonFor()`, `wrapYearFor()` and
+`yearEndSeason()` under Node at fixed local dates.
 
 `GET /api/activities` also carries the device summary fields the charts read
 (`title`, `calories`, `avg_cadence`, `max_cadence`, `avg_pace_s_per_mi`,

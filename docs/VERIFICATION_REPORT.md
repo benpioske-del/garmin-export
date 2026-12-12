@@ -435,7 +435,8 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   the athlete's calendar day. `correctLiftCreatedDates()` repairs any earlier
   session whose stored date is after the local date of its own `id` timestamp,
   and is a no-op on a second call. Legacy rows without a timestamp are left
-  alone. The PWA cache is `coach-dashboard-v6` for this fix.
+  alone. The PWA cache was `coach-dashboard-v6` for this fix; the seasonal shell
+  is `coach-dashboard-v8`.
 - **Seasonal wraps follow the browser's local date.** `seasonFor()` chooses a
   theme and a Wrapped scope from the device's calendar day alone, never a
   network lookup: Christmas Dec 1-26, New Year Dec 27-Jan 2, Valentine's Day
@@ -443,17 +444,22 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   fourth Thursday through the Sunday after it, and an optional birthday (stored
   only in browser `localStorage` as `aurora_birthday` in `MM-DD`, never sent to
   the server) across the day before, the day of and the day after. A birthday
-  takes priority when windows overlap. Themes are CSS gradients and glyphs in
-  the committed artifact, so there are no external assets and no new API route.
-  The New Year Wrapped is scoped to the year that just ended on Jan 1-2 and to
-  the current year on Dec 27-31; it shows key totals only (runs, miles, time,
-  longest run, 5K pace, steps and lifts) and omits the fuel card. Only recorded
-  steps are summed, so a missing stride count stays blank. `wrapYearFor()` is
-  the single source for that year scope. The PWA cache is
-  `coach-dashboard-v7`. `tests/test_aurora_template.py` runs the real
-  `seasonFor()` and `wrapYearFor()` under Node at fixed local dates for every
-  window, birthday priority and the year boundary, and pins the offline markers
-  so a future rewrite cannot replace them with a network lookup.
+  takes priority when windows overlap. Themes are CSS gradients, data-URI dots
+  and glyphs in the committed artifact, so there are no external assets and no
+  new API route. `render()` sets a `season-<id>` class on the body, which
+  recolors the whole page background, header, nav, cards and accents rather than
+  only the hero; outside a window the body has no season class. Christmas and
+  New Year are the end-of-year recap and both scope `#wrapped` to the calendar
+  year. `yearEndSeason()` selects them, and `wrapYearFor()` recaps the year that
+  just ended on Jan 1-2 and the current year on Dec 27-31. That view shows key
+  totals only (runs, miles, time, longest run, 5K pace, steps and lifts) and
+  omits the fuel card. Only recorded steps are summed, so a missing stride count
+  stays blank. `wrapYearFor()` is the single source for that year scope. The PWA
+  cache is `coach-dashboard-v8`. `tests/test_aurora_template.py` runs the real
+  `seasonFor()`, `wrapYearFor()` and `yearEndSeason()` under Node at fixed local
+  dates for every window, birthday priority, both year-end themes and the year
+  boundary, and pins the offline markers so a future rewrite cannot replace them
+  with a network lookup.
 - **No CDN.** Chart.js v4.4.4 is vendored at
   `flow_outputs/vendor/chart.umd.min.js` (205,749 bytes, SHA-256
   `B38076762F7363BC9E912B68B8E034826798DB5DF26BB61F000EC2E7A3137BC7`) and
@@ -1009,18 +1015,28 @@ the browser's local calendar day with no network call and no new API route.
 - The birthday is stored only in this browser as `aurora_birthday` (`MM-DD`).
   The Data view has Save and Clear; the server never receives it and no profile
   field was added.
-- The home hero and `#wrapped` share the active chip and copy. The themes are
-  CSS gradients and glyphs, so there are no external assets to fail offline.
-- New Year scopes `#wrapped` to the year that just ended on Jan 1-2 and to the
-  current year on Dec 27-31. It shows key totals only (runs, miles, time,
-  longest run, 5K pace, steps and lifts) and omits the fuel card. A missing
-  stride count stays blank and a recorded zero stays zero.
-- Verified in the static page: Christmas was active on 2026-12-11; a fixed
-  2027-01-01 showed "Your 2026 in motion" with year-scoped tiles and no fuel
-  card; a saved `12-11` birthday took priority on 2026-12-11.
-- `tests/test_aurora_template.py` pins the seasonal markers and runs the real
-  `seasonFor()` and `wrapYearFor()` under Node at fixed local dates for every
-  window, birthday priority and the year boundary. Full suite: **921 passed, 2
+- The theme covers the whole page: `render()` sets a `season-<id>` class on the
+  body, which recolors the background, header, nav, cards and accents. The home
+  hero and `#wrapped` share the active chip and copy. All decoration is CSS
+  gradients, data-URI dots and glyphs, so there are no external assets to fail
+  offline.
+- Christmas and New Year are the end-of-year recap and scope `#wrapped` to the
+  calendar year. New Year uses the year that just ended on Jan 1-2 and the
+  current year on Dec 27-31; Christmas uses the current year. Other themes scope
+  to their short window. The year-end view shows key totals only (runs, miles,
+  time, longest run, 5K pace, steps and lifts) and omits the fuel card. A
+  missing stride count stays blank and a recorded zero stays zero. The range
+  line names the first and last recorded run in that year, so an empty January
+  is not invented as training.
+- Verified in the static page: Christmas was active on 2026-12-11 and its
+  Wrapped reported 72 runs in 2026, not the Dec 1 window; a fixed 2027-01-01
+  showed "Your 2026 in motion" with year-scoped tiles and no fuel card; a saved
+  `12-11` birthday took priority on 2026-12-11. Valentine's and Thanksgiving
+  stayed window-scoped, and a normal March date removed the body theme.
+- `tests/test_aurora_template.py` pins the seasonal and body-theme markers and
+  runs the real `seasonFor()`, `wrapYearFor()` and `yearEndSeason()` under Node
+  at fixed local dates for every window, birthday priority, the year boundary
+  and the Christmas year-end scope. Full suite: **921 passed, 2
   skipped (923 collected)**. With an empty `GARMIN_DATA_DIR`: **900 passed, 23
   skipped**. `ruff check .` is clean.
 
