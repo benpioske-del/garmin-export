@@ -37,7 +37,7 @@ data-layer-and-provenance | 4051291 | migrations 001-006
 fit-audit-and-guard | evidence from SUPERVISOR_BRIEF.md | 0 parse failures, 78/78 GPS, guard verified
 formalize-continuity-review-without-synthetic-activities | evidence from docs/VERIFICATION_REPORT.md | 1 open activity_gap; no synthetic activities may be created; accepted corpus is 78 activities
 make-coaching-rationales-deterministic-and-auditable | evidence from docs/IMPLEMENTATION_INVENTORY.md | tests/recommend_snapshots.py pins every reachable coaching branch to golden JSON with fixed as_of and supplied hr_max
-harden-bridge-and-release-quality-gates | evidence from docs/VERIFICATION_REPORT.md | 919 passed, 2 skipped; facts gate, rejected-brief staging, content-derived idempotency, and publish protections are tested
+harden-bridge-and-release-quality-gates | evidence from docs/VERIFICATION_REPORT.md | 921 passed, 2 skipped; facts gate, rejected-brief staging, content-derived idempotency, and publish protections are tested
 connect-dashboard-to-data-layer | evidence from docs/IMPLEMENTATION_INVENTORY.md and docs/VERIFICATION_REPORT.md | GET /api/activities, GET /api/load, and GET /api/coaching are served on the same origin and the dashboard fetches them
 caltrak-nutrition-ingestion | evidence from docs/VERIFICATION_REPORT.md and docs/IMPLEMENTATION_INVENTORY.md | nutrition.py parses and aggregates Cronometer and CalTrak CSV; GET/POST /api/nutrition serve and upsert daily totals; the FUEL tab consumes live nutrition data
 in-run-fuel-and-fade | evidence from docs/VERIFICATION_REPORT.md | run_fuel.py stores per-run fluid, fuel and electrolyte events recovered from the journal, computes fade from lap splits, and serves GET/POST /api/fuel; the run report has an inline editor and #analysis has a fuel-vs-fade scatter and worst-fades table; the quick log doubles as an edit form so a manual run's distance, HR, RPE and intake save in one request
@@ -61,7 +61,7 @@ establish-authenticated-athlete-ownership | BLOCKED / PARKED AND DEMOTED | Authe
 - FIT file count: 78. Source: docs/VERIFICATION_REPORT.md, 2026-12-01 verification, "78 FIT files".
 - Activity count: 78. Source: docs/VERIFICATION_REPORT.md, 2026-12-01 verification, `{"activities": 78, "open_reviews": 1}`.
 - Open review count: 1. Source: docs/VERIFICATION_REPORT.md, 2026-12-01 verification, `{"activities": 78, "open_reviews": 1}`.
-- Test result: 919 passed, 2 skipped. Source: docs/VERIFICATION_REPORT.md, "919 passed, 2 skipped (921 collected)".
+- Test result: 921 passed, 2 skipped. Source: docs/VERIFICATION_REPORT.md, "921 passed, 2 skipped (923 collected)".
 - Parse failures: 0. Source: docs/VERIFICATION_REPORT.md, "parse failures            : 0".
 - Files with GPS: 78. Source: docs/VERIFICATION_REPORT.md, 2026-12-01 verification, "78/78 with GPS".
 - Open timezone_uncertain reviews: 0. Source: docs/VERIFICATION_REPORT.md, 2026-12-01 verification.

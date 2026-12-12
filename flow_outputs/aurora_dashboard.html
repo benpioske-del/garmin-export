@@ -124,6 +124,26 @@ th{color:var(--cyan);position:sticky;top:0;background:#0b1120}
 .statcard{min-height:96px}
 .statcard .num{font-size:clamp(24px,6vw,34px)}
 .wrapped .stat{font-size:clamp(34px,9vw,54px)}
+/* Seasonal wraps: local-date windows, CSS gradients and glyphs only. No
+   external asset, no network call, and no theme outside an active window. */
+.season-hero{position:relative;overflow:hidden}
+.season-hero:after{content:"";position:absolute;right:-46px;bottom:-76px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,var(--season-glow,#00f5ff44),transparent 68%);pointer-events:none}
+.season-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:#ffffff0b;color:var(--text);font-size:11px;font-weight:700}
+.season-chip b{font-size:14px;line-height:1}
+.season-wrapped .stat,.season-wrapped .num{background:linear-gradient(90deg,#fff,var(--season-accent,var(--cyan)));color:transparent;background-clip:text}
+.season-christmas{--season-accent:#ff6b7d;--season-glow:#ff6b7d55}
+.season-newyear{--season-accent:#ffd166;--season-glow:#ffd16655}
+.season-valentines{--season-accent:#ff7aa2;--season-glow:#ff7aa255}
+.season-birthday{--season-accent:#ffd166;--season-glow:#ffd16655}
+.season-july4{--season-accent:#60a5fa;--season-glow:#60a5fa55}
+.season-thanksgiving{--season-accent:#ffa24d;--season-glow:#ffa24d55}
+.season-bg-christmas{background:linear-gradient(135deg,#3a0d1fcc,#0d3a2bcc);border-color:#ff6b7d66}
+.season-bg-newyear{background:linear-gradient(135deg,#2c1a05cc,#1a0b3dcc);border-color:#ffd16666}
+.season-bg-valentines{background:linear-gradient(135deg,#3d0d24cc,#2c0d1acc);border-color:#ff7aa266}
+.season-bg-birthday{background:linear-gradient(135deg,#3a2a05cc,#052f3dcc);border-color:#ffd16666}
+.season-bg-july4{background:linear-gradient(135deg,#0b1f4acc,#3d0d16cc);border-color:#60a5fa66}
+.season-bg-thanksgiving{background:linear-gradient(135deg,#3d220bcc,#2a1405cc);border-color:#ffa24d66}
+@media(prefers-reduced-motion:reduce){.season-hero:after{display:none}}
 @media(max-width:640px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.top{margin:0 0 18px;padding:0}.app{padding-bottom:35px}.nav{position:static;justify-content:flex-start;gap:6px;background:none;border:0;padding:0 0 14px}.nav a{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px}.nav b{font-size:15px}.fab{bottom:26px;right:24px}}
 </style>
@@ -506,6 +526,108 @@ function daysBetween(runs){
   return out;
 }
 function isoOf(d){var m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return d.getFullYear()+"-"+m+"-"+day}
+// Seasonal wraps are decided from the browser's local calendar day, the same
+// rule the lift log uses. Windows are deliberately short so the dashboard goes
+// back to its normal look after the holiday; Christmas runs Dec 1-26 and New
+// Year takes over Dec 27-Jan 2. The optional birthday is stored only in this
+// browser and takes priority over every other window. No network, no asset.
+function pad2(n){return String(n).padStart(2,"0")}
+function birthdayValue(){try{return localStorage.getItem("aurora_birthday")||""}catch(e){return ""}}
+function parseBirthday(v){
+  var m=/^(\d{1,2})-(\d{1,2})$/.exec(String(v||"").trim());
+  if(!m)return null;
+  var mm=Number(m[1]),dd=Number(m[2]);
+  if(mm<1||mm>12||dd<1||dd>31)return null;
+  return {month:mm,day:dd};
+}
+function seasonDayNumber(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+function seasonDate(n){
+  var u=new Date(n*864e5);
+  return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate(),12);
+}
+function seasonWindow(id,label,glyph,title,note,start,end){
+  return {id:id,label:label,glyph:glyph,title:title,note:note,
+    start:isoOf(start),end:isoOf(end),window:isoOf(start)+" to "+isoOf(end)};
+}
+function seasonFor(now,birthday){
+  var d=now?new Date(now):new Date();
+  d=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+  var md=(d.getMonth()+1)*100+d.getDate();
+  var by=parseBirthday(birthday),today=seasonDayNumber(d);
+  if(by){
+    for(var off=-1;off<=1;off++){
+      var bd=new Date(d.getFullYear()+off,by.month-1,by.day,12);
+      var bn=seasonDayNumber(bd);
+      if(today>=bn-1&&today<=bn+1){
+        return seasonWindow("birthday","Birthday","\u2726","Your birthday in motion.",
+          "A personal window around your day.",seasonDate(bn-1),seasonDate(bn+1));
+      }
+    }
+  }
+  if(md>=1227||md<=102){
+    var ys,ye;
+    if(md>=1227){ys=new Date(d.getFullYear(),11,27,12);ye=new Date(d.getFullYear()+1,0,2,12)}
+    else{ys=new Date(d.getFullYear()-1,11,27,12);ye=new Date(d.getFullYear(),0,2,12)}
+    return seasonWindow("newyear","New Year","\u2726","Your New Year in motion.",
+      "A fresh calendar, measured only from recorded runs.",ys,ye);
+  }
+  if(md>=1201&&md<=1226){
+    return seasonWindow("christmas","Christmas","\u2744","Your Christmas in motion.",
+      "A festive look at the runs that closed the year.",
+      new Date(d.getFullYear(),11,1,12),new Date(d.getFullYear(),11,26,12));
+  }
+  if(md>=207&&md<=214){
+    return seasonWindow("valentines","Valentine's Day","\u2665","Your Valentine's in motion.",
+      "A short window for the runs around the day.",
+      new Date(d.getFullYear(),1,7,12),new Date(d.getFullYear(),1,14,12));
+  }
+  if(md>=628&&md<=705){
+    return seasonWindow("july4","July 4","\u2605","Your July 4 in motion.",
+      "A summer window around Independence Day.",
+      new Date(d.getFullYear(),5,28,12),new Date(d.getFullYear(),6,5,12));
+  }
+  // US Thanksgiving is the fourth Thursday in November; the theme covers the
+  // Monday before through the Sunday after.
+  var nov1=new Date(d.getFullYear(),10,1,12);
+  var firstThu=1+((4-nov1.getDay()+7)%7);
+  var tn=seasonDayNumber(new Date(d.getFullYear(),10,firstThu+21,12));
+  if(today>=tn-3&&today<=tn+3){
+    return seasonWindow("thanksgiving","Thanksgiving","\u25cf","Your Thanksgiving in motion.",
+      "The holiday week, from Monday through Sunday.",seasonDate(tn-3),seasonDate(tn+3));
+  }
+  return null;
+}
+function seasonRuns(season){
+  if(!season)return [];
+  return RUNS.filter(function(r){return String(r.date)>=season.start&&String(r.date)<=season.end});
+}
+// The New Year window straddles midnight. On Jan 1-2 it recaps the year that
+// just ended; on Dec 27-31 it recaps the current year.
+function wrapYearFor(now,season){
+  var d=now?new Date(now):new Date(),y=d.getFullYear();
+  return (season&&season.id==="newyear"&&d.getMonth()===0)?y-1:y;
+}
+function seasonSettingsCard(){
+  var s=seasonFor(new Date(),birthdayValue());
+  return card('<div class="eyebrow">Seasonal wraps</div><div class="h2">Automatic holiday themes</div>'
+    +'<p class="muted">Christmas (Dec 1-26), New Year (Dec 27-Jan 2), Valentine&apos;s Day (Feb 7-14), July 4 (Jun 28-Jul 5), Thanksgiving week, and an optional birthday. Outside those windows the dashboard stays standard.</p>'
+    +'<div class="toolbar"><input id="birthday" placeholder="Birthday MM-DD" inputmode="numeric" maxlength="5" value="'+esc(birthdayValue())+'"><button class="btn secondary" onclick="saveBirthday()">Save</button><button class="btn secondary" onclick="clearBirthday()">Clear</button></div>'
+    +'<p class="muted">Right now: '+esc(s?s.label:"standard")+'. The birthday is stored only in this browser; no server route and no profile field.</p>');
+}
+function saveBirthday(){
+  var el=document.getElementById("birthday");
+  var p=parseBirthday(el?el.value:"");
+  if(!p){toast("Use MM-DD, for example 02-14");return}
+  var v=pad2(p.month)+"-"+pad2(p.day);
+  try{localStorage.setItem("aurora_birthday",v)}catch(e){toast("Storage is unavailable in this browser");return}
+  toast("Birthday theme saved in this browser");
+  render();
+}
+function clearBirthday(){
+  try{localStorage.removeItem("aurora_birthday")}catch(e){}
+  toast("Birthday theme cleared");
+  render();
+}
 function heatmap(runs){
   if(!runs.length)return "";
   var byDate={};
@@ -759,8 +881,13 @@ function home(){
   var latestMiles=SUMMARY.latest_run_distance!=null?SUMMARY.latest_run_distance:(r.distance||0);
   var score=runScore(r);
   var today=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  var season=seasonFor(new Date(),birthdayValue());
+  var heroClass="hero"+(season?" season-hero season-"+season.id+" season-bg-"+season.id:"");
+  var heroNote=season?season.note:"Your training command centre.";
+  var seasonLine=season?'<div class="row" style="margin-top:14px"><span class="season-chip"><b>'+season.glyph+'</b>'+esc(season.label)+'</span><a class="chip" href="#wrapped">Seasonal Wrapped</a></div>':"";
+  var seasonTitle=season?(season.id==="newyear"?("Your "+wrapYearFor(new Date(),season)+" in motion."):season.title):"Your year in motion";
   return '<section class="view">'
-    +'<div class="hero"><div class="eyebrow">'+esc(today)+'</div><h1 class="title">Good '+greeting()+',<br><span class="num">athlete.</span></h1><p class="muted">Your training command centre.</p></div>'
+    +'<div class="'+heroClass+'"><div class="eyebrow">'+esc(today)+(season?' &middot; '+esc(season.label):'')+'</div><h1 class="title">Good '+greeting()+',<br><span class="num">athlete.</span></h1><p class="muted">'+esc(heroNote)+'</p>'+seasonLine+'</div>'
     +'<div class="sync"><span><b>'+total+'</b> runs tracked</span><span><b>'+esc(SUMMARY.latest_run_date)+'</b> latest</span><span><b>'+latestMiles+' mi</b> latest distance</span><span id="syncstatus" class="muted" style="flex:1 1 160px;text-align:right">'+esc(SYNC_STATUS)+'</span><button class="btn secondary" style="min-height:36px;padding:8px 12px" onclick="syncGarmin(this)">Sync Garmin now</button></div>'
     +'<div class="grid g4">'
     +'<div class="card statcard"><div class="num">'+total+'</div><div class="muted">runs tracked</div></div>'
@@ -778,7 +905,7 @@ function home(){
     +card('<div class="eyebrow">Needs your attention</div><div class="list"><p class="risk">&bull; ACWR is '+acwr+'.</p><p class="risk">&bull; Long-run durability needs review.</p><p class="risk">&bull; Lifting and nutrition logs are incomplete.</p></div>')
     +'<div class="grid g2">'
     +card('<div class="eyebrow">Analysis</div><div class="h2">Find the signal</div><p class="muted">Charts across volume, intensity, pacing and consistency.</p><a class="chip" href="#analysis">Open analysis</a>')
-    +card('<div class="eyebrow">Aurora Wrapped</div><div class="h2">Your year in motion</div><p class="muted">Every retained run, added up.</p><a class="chip" href="#wrapped">Open Wrapped</a>')
+    +card('<div class="eyebrow">Aurora Wrapped'+(season?' &middot; '+esc(season.label):'')+'</div><div class="h2">'+esc(seasonTitle)+'</div><p class="muted">'+(season?'Runs, miles, steps and lifts from the '+esc(season.label)+' window.':"Every retained run, added up.")+'</p><a class="chip" href="#wrapped">Open Wrapped</a>')
     +'</div>'
     +'</section>';
 }
@@ -1255,35 +1382,62 @@ function analysis(){
 }
 
 function wrapped(){
-  var totalMiles=RUNS.reduce(function(a,r){return a+(r.distance||0)},0);
-  var totalSec=RUNS.reduce(function(a,r){return a+(r.time?sec(r.time):0)},0);
-  var withTime=RUNS.filter(function(r){return r.time}).length;
-  var longest=RUNS.reduce(function(b,r){return !b||r.distance>b.distance?r:b},null);
-  var best5=RUNS.map(function(r){return r.best5k!=null?paceSec(r.best5k):NaN}).filter(Number.isFinite);
-  var stepRuns=RUNS.filter(function(r){return r.steps!=null});
+  var now=new Date();
+  var season=seasonFor(now,birthdayValue());
+  var isNewYear=!!season&&season.id==="newyear";
+  var wrapYear=wrapYearFor(now,season);
+  var prefix=String(wrapYear)+"-";
+  var scopeRuns=isNewYear?RUNS.filter(function(r){return String(r.date).indexOf(prefix)===0}):RUNS;
+  var scopeLifts=isNewYear?LIFTS.filter(function(s){return String(s.date).indexOf(prefix)===0}):LIFTS;
+  var scopeNutrition=isNewYear?NUTRITION.filter(function(n){return String(n.date).indexOf(prefix)===0}):NUTRITION;
+  var totalMiles=scopeRuns.reduce(function(a,r){return a+(r.distance||0)},0);
+  var totalSec=scopeRuns.reduce(function(a,r){return a+(r.time?sec(r.time):0)},0);
+  var withTime=scopeRuns.filter(function(r){return r.time}).length;
+  var longest=scopeRuns.reduce(function(b,r){return !b||r.distance>b.distance?r:b},null);
+  var best5=scopeRuns.map(function(r){return r.best5k!=null?paceSec(r.best5k):NaN}).filter(Number.isFinite);
+  var stepRuns=scopeRuns.filter(function(r){return r.steps!=null});
   var steps=stepRuns.reduce(function(a,r){return a+Number(r.steps)},0);
   var prs=0;
-  LIFTS.forEach(function(s,i){prs+=liftPrList(s,i).length});
-  var fuelRuns=RUNS.filter(function(r){return r.fuel}).length;
-  var first=RUNS.length?RUNS[0].date:"not recorded";
-  var latest=RUNS.length?RUNS[RUNS.length-1].date:"not recorded";
+  scopeLifts.forEach(function(s){var i=LIFTS.indexOf(s);prs+=liftPrList(s,i<0?LIFTS.length:i).length});
+  var fuelRuns=scopeRuns.filter(function(r){return r.fuel}).length;
+  var first=scopeRuns.length?scopeRuns[0].date:"not recorded";
+  var latest=scopeRuns.length?scopeRuns[scopeRuns.length-1].date:"not recorded";
+  var seasonRunsNow=(season&&!isNewYear)?seasonRuns(season):[];
+  var seasonMiles=seasonRunsNow.reduce(function(a,r){return a+(r.distance||0)},0);
+  var seasonStepRuns=seasonRunsNow.filter(function(r){return r.steps!=null});
+  var seasonSteps=seasonStepRuns.reduce(function(a,r){return a+Number(r.steps)},0);
+  var seasonLifts=(season&&!isNewYear)?LIFTS.filter(function(s){return String(s.date)>=season.start&&String(s.date)<=season.end}):[];
+  var seasonBlock=(season&&!isNewYear)?card('<div class="eyebrow">'+esc(season.label)+' at a glance</div><div class="h2">'+esc(season.window)+'</div>'
+    +'<div class="grid g4">'
+    +'<div><div class="stat">'+seasonRunsNow.length+'</div><div class="muted">runs</div></div>'
+    +'<div><div class="stat">'+Number(seasonMiles).toFixed(1)+'</div><div class="muted">miles</div></div>'
+    +'<div><div class="stat">'+(seasonStepRuns.length?Number(seasonSteps).toLocaleString():"not recorded")+'</div><div class="muted">steps recorded</div></div>'
+    +'<div><div class="stat">'+seasonLifts.length+'</div><div class="muted">lift sessions</div></div>'
+    +'</div><p class="muted">'+esc(season.note)+' Only recorded steps are summed; a missing stride count stays blank.</p>'):"";
   function tile(num,label,note){
     return card('<div class="num">'+num+'</div><div class="muted">'+label+'</div>'+(note?'<p class="muted">'+note+'</p>':''));
   }
-  return '<section class="view wrapped">'
+  var heroClass="hero"+(season?" season-hero season-"+season.id+" season-bg-"+season.id:"");
+  var wrappedClass="view wrapped"+(season?" season-wrapped season-"+season.id:"");
+  var wrappedTitle=isNewYear?("Your "+wrapYear+" in motion."):(season?season.title:"Your year in motion.");
+  var wrappedNote=isNewYear?("Key data recorded in "+wrapYear+", added up. Nothing is projected.")
+    :(season?(season.note+" Window: "+season.window+"."):("Everything retained from "+first+" to "+latest+", added up. Nothing is projected."));
+  var yearNote=isNewYear?(scopeRuns.length?(" From "+first+" to "+latest+"."):(" No run was recorded in "+wrapYear+".")):"";
+  return '<section class="'+wrappedClass+'">'
     +'<a class="back" href="#home">&larr; Home</a>'
-    +'<div class="hero"><div class="eyebrow">Aurora Wrapped</div><h1 class="title">Your year in motion.</h1><p class="muted">Everything retained from '+esc(first)+' to '+esc(latest)+', added up. Nothing is projected.</p></div>'
+    +'<div class="'+heroClass+'"><div class="eyebrow">Aurora Wrapped'+(season?' &middot; '+esc(season.label):'')+'</div><h1 class="title">'+esc(wrappedTitle)+'</h1><p class="muted">'+esc(wrappedNote)+esc(yearNote)+'</p></div>'
+    +seasonBlock
     +'<div class="grid g2">'
-    +tile(RUNS.length,"runs retained","Every stored activity, device or manual.")
+    +tile(scopeRuns.length,isNewYear?("runs in "+wrapYear):"runs retained","Every stored activity, device or manual.")
     +tile(Number(totalMiles).toFixed(1),"miles covered","Sum of recorded distances.")
     +tile(withTime?esc(durStr(totalSec)):"not recorded","time on feet",withTime?("Across "+withTime+" runs with a recorded duration."):"No run has a recorded duration.")
     +tile(longest?longest.distance+" mi":"not recorded","longest run",longest?("On "+esc(longest.date)+"."):"No runs yet.")
     +tile(best5.length?mss(Math.min.apply(null,best5))+"/mi":"not recorded","fastest 5K pace","Best recorded 5K split pace.")
     +tile(stepRuns.length?Number(steps).toLocaleString():"not recorded","steps recorded",stepRuns.length?("From "+stepRuns.length+" runs with a stride count."):"No run recorded strides.")
-    +tile(LIFTS.length,"lift sessions","Logged in this browser.")
+    +tile(scopeLifts.length,"lift sessions",isNewYear?("Logged in "+wrapYear+" in this browser."):"Logged in this browser.")
     +tile(prs,"lifting PRs","Simple or advanced sessions.")
     +'</div>'
-    +card('<div class="eyebrow">Fuel and consistency</div><div class="grid g3"><div><div class="stat">'+fuelRuns+'</div><div class="muted">runs with intake</div></div><div><div class="stat">'+NUTRITION.length+'</div><div class="muted">nutrition days</div></div><div><div class="stat">'+(RUNS.length?Math.round(totalMiles/Math.max(1,RUNS.length)*10)/10:0)+'</div><div class="muted">avg miles / run</div></div></div>')
+    +(isNewYear?"":card('<div class="eyebrow">Fuel and consistency</div><div class="grid g3"><div><div class="stat">'+fuelRuns+'</div><div class="muted">runs with intake</div></div><div><div class="stat">'+scopeNutrition.length+'</div><div class="muted">nutrition days</div></div><div><div class="stat">'+(scopeRuns.length?Math.round(totalMiles/Math.max(1,scopeRuns.length)*10)/10:0)+'</div><div class="muted">avg miles / run</div></div></div>'))
     +card('<p class="muted">Wrapped is descriptive only. A blank stays blank: steps, time and intake are only counted when they were recorded.</p>')
     +'</section>';
 }
@@ -1293,6 +1447,7 @@ function data(){
     +card('<div class="row"><div class="h2">Activity log</div><input id="search" placeholder="Search date or band" oninput="filterRows()" style="max-width:240px;background:#ffffff09;border:1px solid var(--line);border-radius:11px;color:var(--text);padding:10px"></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>Distance</th><th>Pace</th><th>HR</th><th>Cadence</th><th>Ascent</th><th>Calories</th><th>Score</th></tr></thead><tbody id="rows">'+RUNS.slice().reverse().map(row).join("")+'</tbody></table></div>')
     +card('<div class="eyebrow">Audit and data quality</div><p class="muted">'+RUNS.length+' records retained. No duplicates or corrections. Title, average stride length and training stress score may be blank in the source; steps appear when the watch recorded them. Classic weather and comments appear on each run detail report.</p><p class="muted">Review required: the 2026-07-26 local activity date and filename versus the 2026-07-27 UTC timestamp.</p>')
     +card('<div class="eyebrow">Lifting data</div>'+(LIFTS.length?'<p class="muted">'+LIFTS.length+' local lift session(s) stored in this browser.</p>':'<div class="empty"><strong>NO DATA: lifting_log_url returned nothing.</strong>Audit returned no lifting sessions. Start a lift session to begin tracking.</div>'))
+    +seasonSettingsCard()
     +card('<div class="eyebrow">Aurora Wrapped</div><div class="h2">Your year in motion</div><p class="muted">Runs, miles, time, steps, lifts and fuel totals from the retained log.</p><a class="chip" href="#wrapped">Open Wrapped</a>');
 }
 function row(r){

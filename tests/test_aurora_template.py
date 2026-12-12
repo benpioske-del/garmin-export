@@ -753,9 +753,11 @@ def test_seasonal_wraps_are_local_date_driven_and_offline(template):
     """Holiday themes are local calendar windows, not a network lookup."""
     for marker in (
         "function seasonFor(", "function seasonRuns(",
-        "function birthdayValue(", "function saveBirthday(",
-        "function clearBirthday(", "function seasonSettingsCard(",
+        "function wrapYearFor(", "function birthdayValue(",
+        "function saveBirthday(", "function clearBirthday(",
+        "function seasonSettingsCard(",
         "aurora_birthday", "Seasonal wraps", "Seasonal Wrapped",
+        "Key data recorded in ", '"runs in "+wrapYear',
         "Christmas", "New Year", "Valentine&apos;s Day", "July 4",
         "Thanksgiving", "Birthday",
     ):
@@ -775,7 +777,7 @@ def test_seasonal_windows_behave_in_javascript(template):
         pytest.skip("node is not installed; JavaScript behaviour check unavailable")
 
     names = ("isoOf", "parseBirthday", "seasonDayNumber", "seasonDate",
-             "seasonWindow", "seasonFor")
+             "seasonWindow", "seasonFor", "wrapYearFor")
     harness = "\n".join(
         [_function_source(template, name) for name in names]
         + [r"""
@@ -821,6 +823,15 @@ if(s.start!=="2026-12-01"||s.end!=="2026-12-26")
 var n=seasonFor(new Date("2027-01-01T12:00:00"),"");
 if(n.start!=="2026-12-27"||n.end!=="2027-01-02")
   throw new Error("new year window "+n.start+" "+n.end);
+function wy(day){
+  var d=new Date(day+"T12:00:00");
+  return wrapYearFor(d,seasonFor(d,""));
+}
+if(wy("2026-12-31")!==2026) throw new Error("Dec 31 wrapped the wrong year");
+if(wy("2027-01-01")!==2026) throw new Error("Jan 1 wrapped the wrong year");
+if(wy("2027-01-02")!==2026) throw new Error("Jan 2 wrapped the wrong year");
+if(wy("2027-01-03")!==2027) throw new Error("outside New Year moved the year");
+if(wy("2026-12-10")!==2026) throw new Error("Christmas moved the year");
 """],
     )
     with tempfile.TemporaryDirectory() as tmp:

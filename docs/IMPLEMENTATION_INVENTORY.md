@@ -352,8 +352,8 @@ date is the browser's local calendar day rather than the UTC day, which used to
 roll an evening session to tomorrow. `correctLiftCreatedDates()` repairs an
 earlier session only when its stored date is after the local date of its own
 `id` timestamp; it is idempotent and leaves already-correct or legacy sessions
-without a timestamp untouched. The PWA cache is `coach-dashboard-v6` to deliver
-the refreshed shell and the step field to an installed app.
+without a timestamp untouched. The PWA cache is `coach-dashboard-v6` for that
+fix; the seasonal release bumps it to `coach-dashboard-v7`.
 
 The CrewAI flow rewrote this artifact as a static snapshot in `60baa53` and
 `b43d125`, dropping live data, Garmin sync, the upload card, server-side import
@@ -369,6 +369,21 @@ injected at build time and `normalizeRun()` accepts the snapshot and live
 `/api/activities` schemas. `tests/test_aurora_template.py` pins the live hooks,
 chart slots, synchronous draw, inline form binding, importer shapes and the new
 chrome so a future rewrite cannot silently drop them again.
+
+The same Wrapped view carries the seasonal themes. `seasonFor()` reads only the
+browser's local calendar day, so a phone in another timezone still sees the
+right window: Christmas Dec 1-26, New Year Dec 27-Jan 2, Valentine's Day
+Feb 7-14, July 4 Jun 28-Jul 5, Thanksgiving from the Monday before the US
+fourth Thursday through the Sunday after it, and an optional birthday stored
+only in `localStorage` as `aurora_birthday` (`MM-DD`) across the day before, the
+day of and the day after. A birthday wins when windows overlap. The themes are
+CSS gradients and glyphs with no external asset and no new route. The home hero
+and Wrapped page share the active chip and copy. `#wrapped` is scoped by
+`seasonRuns()` for a holiday and by `wrapYearFor()` for New Year, which recaps
+the year that just ended on Jan 1-2 and the current year on Dec 27-31, keeps the
+key tiles and drops the fuel card. A missing step count stays blank and a
+recorded zero stays zero. The behavior is exercised by running the real
+`seasonFor()` and `wrapYearFor()` under Node at fixed local dates.
 
 `GET /api/activities` also carries the device summary fields the charts read
 (`title`, `calories`, `avg_cadence`, `max_cadence`, `avg_pace_s_per_mi`,

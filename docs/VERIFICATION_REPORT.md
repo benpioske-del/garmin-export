@@ -2,7 +2,8 @@
 
 Supervisor brief Task 10. Everything below was run in the working tree on
 2026-11-07 and refreshed on 2026-11-17 after the CrewAI dashboard rewrite was
-merged and re-wired. Commands and results are reproduced as observed.
+merged and re-wired. It was refreshed again on 2026-12-11 for the seasonal
+wraps. Commands and results are reproduced as observed.
 
 ## Environment
 
@@ -17,11 +18,11 @@ merged and re-wired. Commands and results are reproduced as observed.
 
 ```
 $ python -m pytest
-919 passed, 2 skipped (921 collected)
+921 passed, 2 skipped (923 collected)
 ```
 
 The same suite passes with an empty `GARMIN_DATA_DIR` and no local FIT corpus:
-`896 passed, 24 skipped`. The live-corpus tests
+`900 passed, 23 skipped`. The live-corpus tests
 skip via `requires_real_fit`, `requires_real_db` and `requires_live_corpus` in
 `tests/conftest.py`; the dashboard-contract and brief checks that read the
 gitignored page skip when it is absent; one symlink case skips on Windows; the
@@ -37,19 +38,22 @@ lint or tests ran.
 
 | File | Tests |
 | --- | --- |
+| `tests/test_run_fuel.py` | 86 |
+| `tests/test_dashboard_api_http.py` | 118 |
 | `tests/test_training_data.py` | 64 |
 | `tests/test_brief_bridge.py` | 62 |
+| `tests/test_aurora_template.py` | 60 |
 | `tests/test_nutrition.py` | 58 |
 | `tests/test_publish_flow.py` | 50 |
-| `tests/test_dashboard_api.py` | 42 |
-| `tests/test_dashboard_api_http.py` | 104 |
+| `tests/test_dashboard_api.py` | 46 |
 | `tests/test_brief_consistency.py` | 37 |
 | `tests/test_dashboard_contract.py` | 36 |
 | `tests/test_manual_runs.py` | 30 |
-| `tests/test_aurora_template.py` | 32 |
+| `tests/test_fade_points.py` | 27 |
 | `tests/test_recommend_snapshots.py` | 25 |
+| `tests/test_fit_reader_elevation.py` | 25 |
 | `tests/test_trainloop_cli.py` | 22 |
-| `tests/test_fit_reader_elevation.py` | 21 |
+| `tests/test_cloud_deploy.py` | 20 |
 | `tests/test_provenance.py` | 18 |
 | `tests/test_backup_data.py` | 18 |
 | `tests/test_publish_scope.py` | 17 |
@@ -57,11 +61,14 @@ lint or tests ran.
 | `tests/test_fit_audit.py` | 16 |
 | `tests/test_gps_guard.py` | 13 |
 | `tests/test_splits.py` | 10 |
+| `tests/test_sync_import.py` | 10 |
 | `tests/test_paths_and_guards.py` | 9 |
-| `tests/test_sync_import.py` | 8 |
+| `tests/test_cronometer_sync.py` | 9 |
+| `tests/test_browser_journal.py` | 8 |
+| `tests/test_mobile_sync_setup.py` | 6 |
+| `tests/test_timezone_autoconfirm.py` | 5 |
 | `tests/test_history_safety.py` | 2 |
-| `tests/test_cloud_deploy.py` | 20 |
-| **Total** | **730** (727 pass, 3 skip) |
+| **Total** | **923** (921 pass, 2 skip) |
 
 `tests/test_fit_reader_elevation.py` covers the elevation diagnostics added with
 reader 1.1.0; see [ELEVATION.md](ELEVATION.md). Four of its tests are the CSV
@@ -380,7 +387,7 @@ fetches without a query string.
   cookie is. A real `?tk=` URL is left unchanged, and the real token never
   enters the URL, history or a tunnel log.
 
-`tests/test_dashboard_api_http.py` (104 tests) covers the manifest and worker
+`tests/test_dashboard_api_http.py` (118 tests) covers the manifest and worker
 routes, the injected tags, injection idempotence, host/port allowlisting, the
 offline fallback (the worker keeps the shell and API data, and falls back to the
 cache on a `5xx` origin outage), the login gate (redirect, form, wrong
@@ -428,7 +435,25 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   the athlete's calendar day. `correctLiftCreatedDates()` repairs any earlier
   session whose stored date is after the local date of its own `id` timestamp,
   and is a no-op on a second call. Legacy rows without a timestamp are left
-  alone. The PWA cache is v5 so the phone receives the fix.
+  alone. The PWA cache is `coach-dashboard-v6` for this fix.
+- **Seasonal wraps follow the browser's local date.** `seasonFor()` chooses a
+  theme and a Wrapped scope from the device's calendar day alone, never a
+  network lookup: Christmas Dec 1-26, New Year Dec 27-Jan 2, Valentine's Day
+  Feb 7-14, July 4 Jun 28-Jul 5, Thanksgiving from the Monday before the US
+  fourth Thursday through the Sunday after it, and an optional birthday (stored
+  only in browser `localStorage` as `aurora_birthday` in `MM-DD`, never sent to
+  the server) across the day before, the day of and the day after. A birthday
+  takes priority when windows overlap. Themes are CSS gradients and glyphs in
+  the committed artifact, so there are no external assets and no new API route.
+  The New Year Wrapped is scoped to the year that just ended on Jan 1-2 and to
+  the current year on Dec 27-31; it shows key totals only (runs, miles, time,
+  longest run, 5K pace, steps and lifts) and omits the fuel card. Only recorded
+  steps are summed, so a missing stride count stays blank. `wrapYearFor()` is
+  the single source for that year scope. The PWA cache is
+  `coach-dashboard-v7`. `tests/test_aurora_template.py` runs the real
+  `seasonFor()` and `wrapYearFor()` under Node at fixed local dates for every
+  window, birthday priority and the year boundary, and pins the offline markers
+  so a future rewrite cannot replace them with a network lookup.
 - **No CDN.** Chart.js v4.4.4 is vendored at
   `flow_outputs/vendor/chart.umd.min.js` (205,749 bytes, SHA-256
   `B38076762F7363BC9E912B68B8E034826798DB5DF26BB61F000EC2E7A3137BC7`) and
@@ -971,6 +996,33 @@ returned 4 and a no-match search returned the empty state; the 2026-12-10 report
 drew the split chart and replay stepped through its 4 laps; Wrapped totalled 81
 runs, 663.2 mi and 571,038 recorded steps; Data reported 81 rows; the quick sheet
 opened and `go()` closed it; the console had no errors.
+
+## 2026-12-11 verification: seasonal wraps
+
+Seasonal themes are part of the committed Aurora artifact. They are chosen from
+the browser's local calendar day with no network call and no new API route.
+
+- Windows: Christmas Dec 1-26, New Year Dec 27-Jan 2, Valentine's Day Feb 7-14,
+  July 4 Jun 28-Jul 5, Thanksgiving from the Monday before the US fourth
+  Thursday through the Sunday after it, and an optional birthday across the day
+  before, the day of and the day after. A birthday wins when windows overlap.
+- The birthday is stored only in this browser as `aurora_birthday` (`MM-DD`).
+  The Data view has Save and Clear; the server never receives it and no profile
+  field was added.
+- The home hero and `#wrapped` share the active chip and copy. The themes are
+  CSS gradients and glyphs, so there are no external assets to fail offline.
+- New Year scopes `#wrapped` to the year that just ended on Jan 1-2 and to the
+  current year on Dec 27-31. It shows key totals only (runs, miles, time,
+  longest run, 5K pace, steps and lifts) and omits the fuel card. A missing
+  stride count stays blank and a recorded zero stays zero.
+- Verified in the static page: Christmas was active on 2026-12-11; a fixed
+  2027-01-01 showed "Your 2026 in motion" with year-scoped tiles and no fuel
+  card; a saved `12-11` birthday took priority on 2026-12-11.
+- `tests/test_aurora_template.py` pins the seasonal markers and runs the real
+  `seasonFor()` and `wrapYearFor()` under Node at fixed local dates for every
+  window, birthday priority and the year boundary. Full suite: **921 passed, 2
+  skipped (923 collected)**. With an empty `GARMIN_DATA_DIR`: **900 passed, 23
+  skipped**. `ruff check .` is clean.
 
 ## Not verified
 
