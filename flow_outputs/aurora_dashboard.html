@@ -169,6 +169,56 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 @media(prefers-reduced-motion:reduce){.season-hero:after{display:none}}
 @media(max-width:640px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.top{margin:0 0 18px;padding:0}.app{padding-bottom:35px}.nav{position:static;justify-content:flex-start;gap:6px;background:none;border:0;padding:0 0 14px}.nav a{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px}.nav b{font-size:15px}.fab{bottom:26px;right:24px}}
+/* Muscle stress heat map + lift picker (ported from the classic dashboard). */
+.mm-panel{margin:14px 0}
+.mm-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.mm-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mm-btn{background:#ffffff0b;border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:11px;color:var(--muted)}
+.mm-btn.active{color:var(--cyan);border-color:#00f5ff66;background:#00f5ff14}
+.mm-cols{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
+.mm-box{background:#ffffff05;border:1px solid var(--line);border-radius:14px;padding:14px;flex:1 1 280px;min-width:240px}
+.mm-box.narrow{flex:0 1 330px;max-width:390px}
+.mm-h3{margin:0 0 8px;font-size:13px;color:var(--text)}
+.mm-spin{perspective:1000px;max-width:300px;margin:0 auto}
+.mm-spin-inner{position:relative;transform-style:preserve-3d;transition:transform .8s ease;min-height:560px}
+.mm-spin-inner.show-back{transform:rotateY(180deg)}
+.mm-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.mm-face.back{transform:rotateY(180deg)}
+.mm-face-label{text-align:center;margin-bottom:6px;font-weight:700;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.mm-figure{width:100%;max-width:280px;margin:0 auto}
+.mm-figure svg{width:100%;height:auto;display:block}
+.mm-part{fill:#202b36;stroke:#3a4a58;stroke-width:1;transition:fill .25s ease;cursor:pointer}
+.mm-part.static{cursor:default}
+.mm-part:hover{stroke:#00f5ffaa;opacity:.92}
+.mm-part.selected{stroke:var(--cyan);stroke-width:2;filter:drop-shadow(0 0 3px #00f5ff88)}
+.mm-part[data-heat="0"]{fill:#202b36}
+.mm-part[data-heat="1"]{fill:#4b633f}
+.mm-part[data-heat="2"]{fill:#8a7a2e}
+.mm-part[data-heat="3"]{fill:#c97a2b}
+.mm-part[data-heat="4"]{fill:#d85a3a}
+.mm-part[data-heat="5"]{fill:#e0343f}
+.mm-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--muted)}
+.mm-legend i{width:13px;height:10px;border-radius:3px;display:inline-block;border:1px solid #ffffff18;margin-right:4px;vertical-align:middle}
+.mm-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:10px;border:1px solid var(--line);background:#ffffff08;color:var(--muted)}
+.mm-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:9px}
+.mm-kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.mm-kv b{color:var(--text)}
+.mm-split{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.mm-split>div{flex:1 1 180px;background:#ffffff05;border:1px solid var(--line);border-radius:12px;padding:10px}
+.mm-split h4{margin:0 0 6px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.mm-chip{display:inline-flex;padding:4px 8px;border-radius:99px;border:1px solid var(--line);font-size:10.5px;color:var(--muted);cursor:pointer;margin:2px;background:#ffffff08}
+.mm-chip.on{color:var(--cyan);border-color:#00f5ff66;background:#00f5ff14}
+.mm-figures{display:flex;gap:10px;flex-wrap:wrap}
+.mm-figures>div{flex:1 1 150px;min-width:140px}
+.mm-inj-row{display:grid;grid-template-columns:1.1fr 1fr .8fr .8fr 1fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+.mm-inj-row label{font-size:10.5px;color:var(--muted);display:block;margin-bottom:4px}
+.mm-inj-row input,.mm-inj-row select{width:100%;background:#ffffff09;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px;outline:0}
+.mm-inj-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mm-mini{background:#ffffff0b;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:10.5px}
+.mm-mini.danger{color:var(--red)}
+.mm-note{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted);line-height:1.5}
+@media(max-width:760px){.mm-inj-row{grid-template-columns:1fr 1fr}.mm-spin-inner{min-height:500px}}
 </style>
 </head>
 <body>
@@ -932,6 +982,7 @@ function home(){
     +'<div class="card statcard"><div class="num">'+latestMiles+'</div><div class="muted">latest miles</div></div>'
     +'<div class="card statcard"><div class="num">'+acwr+'</div><div class="muted">official ACWR</div></div>'
     +'</div>'
+    +heatMapCard()
     +card('<div class="eyebrow">Training signal</div><div class="h2">Signal unavailable</div><p class="muted">Open this page from the dashboard server to read live coaching.</p><span class="pill">live /api/coaching</span>',"signal")
     +card('<a href="#runs/'+esc(r.date)+'"><div class="eyebrow">Latest run &middot; analysed</div><div class="row"><div><div class="title">'+esc(r.date)+'</div><div class="muted">'+r.distance+' mi &middot; '+esc(r.pace)+'/mi &middot; '+band(r.distance)+(r.steps==null?"":" &middot; "+r.steps+" steps")+'</div></div><div class="stat">'+(r.avgHR==null?"--":r.avgHR)+'<small class="label"> bpm</small></div></div><div class="bar"><i style="width:'+Math.min(100,(r.avgHR||0)/1.98)+'%"></i></div><p class="muted">Breakdown analysis is estimated from lap splits. Tap for full report.</p></a>')
     +'<div class="grid g2">'
@@ -1516,7 +1567,7 @@ function liftForm(){
     return head+'<form id="liftform" class="form" onsubmit="saveLift(event)">'
       +'<input type="hidden" name="mode" value="simple">'
       +'<label>Bodyweight, lb<input name="bw" type="number" step="0.1" placeholder="not recorded"></label>'
-      +'<label>How did the lift feel?<select name="effort"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>'
+      +'<label>How did the lift feel?<select name="effort" onchange="syncPickerEffort(this.value)"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>'
       +'<label>PRs hit today <span class="muted">(comma separated; blank means none)</span><input name="prs" placeholder="e.g. Bench press 185 lb x 5"></label>'
       +'<button class="btn">SAVE SESSION</button></form>'
       +'<p class="muted">Simple records an effort and any PRs you hit. Switch to Advanced for every set detail.</p>';
@@ -1539,7 +1590,9 @@ function lift(){
   var rows=LIFTS.map(function(s,i){return liftRow(s,i)}).reverse().join("");
   var prCount=LIFTS.reduce(function(n,s,i){return n+liftPrList(s,i).length},0);
   return card('<div class="eyebrow">Strength</div><h1 class="title">Start a session.</h1>'
+    +liftMusclePanel()
     +liftForm()
+    +injuryPanel()
     +'<p class="muted">'+LIFTS.length+' session(s) &middot; '+prCount+' PR(s) recorded. Sessions stay in this browser; they are not uploaded to the server.</p>')
     +(rows||card('<div class="empty"><strong>NO DATA: lifting_log_url returned nothing.</strong>Audit returned no lifting sessions. Your own sessions can be logged here.</div>'));
 }
@@ -1562,13 +1615,15 @@ function saveLift(e){
     rpe:mode==="advanced"&&rpe!=null&&rpe!==""?+rpe:null,
     restSec:mode==="advanced"&&rest!=null&&rest!==""?+rest:null,
     notes:mode==="advanced"?String(f.get("notes")||""):"",
-    effort:mode==="simple"?String(f.get("effort")||"medium"):null,
+    effort:liftEffort(),
+    muscles:selectedMusclesForCurrentLift(),
     prs:prs,
     autoPr:null
   };
   rec.autoPr=liftPrFor(rec,best);
   LIFTS.push(rec);
   localStorage.setItem("aurora_lifts",JSON.stringify(LIFTS));
+  clearLiftMuscleSelection();
   toast(rec.autoPr||prs.length?"Session saved - PR recorded":"Session saved");
   go("#lift");
 }
@@ -1693,6 +1748,530 @@ function drawAnalysis(){
   }
 }
 
+// ---------------------------------------------------------------------------
+// Muscle stress / injury heat map. Ported from the classic dashboard and kept
+// local-first: every input is stored in this browser's localStorage, and the
+// model reads the same RUNS / LIFTS arrays the rest of Aurora uses.
+// ---------------------------------------------------------------------------
+const MUSCLE_DEFS=[
+  {id:'neck',label:'Neck',group:'upper',side:'front'},
+  {id:'shoulders',label:'Shoulders',group:'upper',side:'front'},
+  {id:'chest',label:'Chest',group:'upper',side:'front'},
+  {id:'biceps',label:'Biceps',group:'upper',side:'front'},
+  {id:'forearms',label:'Forearms',group:'upper',side:'front'},
+  {id:'abs',label:'Abs / Core',group:'upper',side:'front'},
+  {id:'obliques',label:'Obliques',group:'upper',side:'front'},
+  {id:'quads',label:'Quads',group:'lower',side:'front'},
+  {id:'tibialis',label:'Shins / Tibialis',group:'lower',side:'front'},
+  {id:'traps',label:'Traps',group:'upper',side:'back'},
+  {id:'rear_delts',label:'Rear delts',group:'upper',side:'back'},
+  {id:'lats',label:'Lats',group:'upper',side:'back'},
+  {id:'triceps',label:'Triceps',group:'upper',side:'back'},
+  {id:'lower_back',label:'Lower back',group:'upper',side:'back'},
+  {id:'glutes',label:'Glutes',group:'lower',side:'back'},
+  {id:'hamstrings',label:'Hamstrings',group:'lower',side:'back'},
+  {id:'calves',label:'Calves',group:'lower',side:'back'}
+];
+const MUSCLE_BY_ID=Object.fromEntries(MUSCLE_DEFS.map(function(m){return [m.id,m]}));
+const MUSCLE_HEAT_COLORS=['#202b36','#4b633f','#8a7a2e','#c97a2b','#d85a3a','#e0343f'];
+const MUSCLE_HEAT_NAMES=['fresh','light','moderate','hard','high','max'];
+function muscleLabel(id){return (MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].label)||String(id||'')}
+function isoLocal(d){return localISODate(d||new Date())}
+function muscleUid(){return Date.now()+"-"+Math.random().toString(36).slice(2,8)}
+
+function muscleSvg(side,opts){
+  opts=opts||{};
+  const sel=new Set(opts.selected||[]);
+  const heat=opts.heat||{};
+  const interactive=!!opts.interactive;
+  const p=function(id,d){
+    const h=Math.max(0,Math.min(5,Math.round(heat[id]||0)));
+    const on=sel.has(id);
+    const cls='mm-part'+(interactive?'':' static')+(on?' selected':'');
+    const click=interactive?' onclick="toggleLiftMuscle(\''+id+'\')"':'';
+    return '<path class="'+cls+'" data-muscle="'+id+'" data-heat="'+h+'" d="'+d+'"'+click+'><title>'+esc(muscleLabel(id))+(h?' (load '+h+'/5)':'')+(on?' - selected':'')+'</title></path>';
+  };
+  const head='<ellipse cx="100" cy="38" rx="22" ry="26" fill="#202b36" stroke="#3a4a58"/>'
+    +'<rect x="92" y="62" width="16" height="16" rx="5" fill="#202b36" stroke="#3a4a58"/>';
+  const body=side==='front'?`
+    ${head}
+    ${p('neck','M86,62 L114,62 L118,82 L82,82 Z')}
+    ${p('shoulders','M58,82 C70,74 86,74 100,82 C114,74 130,74 142,82 L136,104 L118,96 L100,100 L82,96 L64,104 Z')}
+    ${p('chest','M72,100 L100,106 L128,100 L126,142 L100,150 L74,142 Z')}
+    ${p('biceps','M52,104 L68,100 L74,140 L60,146 Z M132,100 L148,104 L140,146 L126,140 Z')}
+    ${p('forearms','M46,146 L62,144 L68,200 L52,204 Z M138,144 L154,146 L148,204 L132,200 Z')}
+    ${p('abs','M86,150 L114,150 L112,214 L100,224 L88,214 Z')}
+    ${p('obliques','M74,146 L86,150 L88,212 L76,198 Z M114,150 L126,146 L124,198 L112,212 Z')}
+    ${p('quads','M76,224 L100,232 L124,224 L130,320 L108,332 L100,300 L92,332 L70,320 Z')}
+    ${p('tibialis','M78,332 L96,338 L94,400 L78,396 Z M104,338 L122,332 L122,396 L106,400 Z')}
+  `:`
+    ${head}
+    ${p('traps','M86,64 L114,64 L126,96 L100,110 L74,96 Z')}
+    ${p('rear_delts','M58,84 C72,74 86,76 100,86 C114,76 128,74 142,84 L136,106 L118,100 L100,108 L82,100 L64,106 Z')}
+    ${p('lats','M72,106 L100,114 L128,106 L124,170 L100,182 L76,170 Z')}
+    ${p('triceps','M52,104 L70,102 L76,156 L60,160 Z M130,102 L148,104 L140,160 L124,156 Z')}
+    ${p('lower_back','M86,170 L114,170 L118,224 L100,234 L82,224 Z')}
+    ${p('glutes','M74,224 L100,236 L126,224 L128,272 L100,286 L72,272 Z')}
+    ${p('hamstrings','M74,272 L100,286 L126,272 L128,340 L108,350 L100,318 L92,350 L72,340 Z')}
+    ${p('calves','M76,350 L96,354 L94,404 L78,398 Z M104,354 L124,350 L122,398 L106,404 Z')}
+  `;
+  return '<svg viewBox="0 0 200 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+side+' muscle map"><g>'+body+'</g></svg>';
+}
+function renderMuscleFigure(containerId,side,opts){
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  el.innerHTML=muscleSvg(side,opts);
+}
+
+// Muscle selection for the lift currently being logged.
+let liftSelectedMuscles=new Set();
+function loadLiftMuscleSelection(){
+  try{
+    const raw=localStorage.getItem('aurora_muscle_selection');
+    if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr))liftSelectedMuscles=new Set(arr.filter(function(x){return MUSCLE_BY_ID[x]}))}
+  }catch(e){}
+}
+function saveLiftMuscleSelection(){
+  try{localStorage.setItem('aurora_muscle_selection',JSON.stringify(Array.from(liftSelectedMuscles)))}catch(e){}
+}
+function toggleLiftMuscle(id){
+  if(!MUSCLE_BY_ID[id])return;
+  if(liftSelectedMuscles.has(id))liftSelectedMuscles.delete(id);else liftSelectedMuscles.add(id);
+  saveLiftMuscleSelection();
+  renderLiftMusclePicker();
+}
+function clearLiftMuscleSelection(){
+  liftSelectedMuscles=new Set();
+  saveLiftMuscleSelection();
+  renderLiftMusclePicker();
+}
+function inferMusclesFromName(name){
+  const n=String(name||'').toLowerCase();
+  if(!n)return [];
+  if(/bench|push.?up|pec deck|chest press|fly|crossover/.test(n))return ['chest','triceps','shoulders'];
+  if(/incline/.test(n)&&/press|bench/.test(n))return ['chest','shoulders','triceps'];
+  if(/overhead press|shoulder press|ohp|military press|push press/.test(n))return ['shoulders','triceps','traps'];
+  if(/lateral raise|front raise|rear delt|face pull/.test(n))return ['shoulders','traps'];
+  if(/row|pulldown|pull.?up|chin.?up|lat /.test(n))return ['lats','biceps','rear_delts','forearms'];
+  if(/deadlift|rdl|romanian|good morning/.test(n))return ['hamstrings','glutes','lower_back','traps','forearms'];
+  if(/squat|leg press|lunge|split squat|step.?up|hack squat/.test(n))return ['quads','glutes','hamstrings'];
+  if(/hip thrust|glute bridge|kickback|pull.?through/.test(n))return ['glutes','hamstrings'];
+  if(/leg curl|hamstring curl|nordic/.test(n))return ['hamstrings'];
+  if(/leg extension/.test(n))return ['quads'];
+  if(/calf/.test(n))return ['calves'];
+  if(/curl|bicep/.test(n))return ['biceps','forearms'];
+  if(/tricep|pushdown|skull/.test(n))return ['triceps'];
+  if(/plank|dead bug|ab wheel|hanging leg|crunch|sit.?up|pallof|woodchop|rotation/.test(n))return ['abs','obliques'];
+  if(/farmer|carry/.test(n))return ['forearms','traps','abs'];
+  return [];
+}
+function syncPickerEffort(v){const el=document.getElementById('liftEffort');if(el)el.value=v}
+function liftEffort(){
+  const el=document.getElementById('liftEffort');
+  if(el)return el.value;
+  const form=document.getElementById('liftform');
+  const field=form&&form.querySelector('[name="effort"]');
+  return field?field.value:'medium';
+}
+function selectedMusclesForCurrentLift(){
+  if(liftSelectedMuscles.size)return Array.from(liftSelectedMuscles);
+  const form=document.getElementById('liftform');
+  const names=[];
+  if(form){
+    const ex=form.querySelector('[name="ex"]');
+    const prs=form.querySelector('[name="prs"]');
+    if(ex&&ex.value.trim())names.push(ex.value.trim());
+    if(prs&&prs.value.trim())names.push(prs.value.trim());
+  }
+  const s=new Set();
+  names.forEach(function(n){inferMusclesFromName(n).forEach(function(m){s.add(m)})});
+  return Array.from(s);
+}
+function renderLiftMusclePicker(){
+  const heat=computeMuscleHeatMap().heatByMuscle;
+  const selected=Array.from(liftSelectedMuscles);
+  renderMuscleFigure('liftMuscleFront','front',{selected:selected,heat:heat,interactive:true});
+  renderMuscleFigure('liftMuscleBack','back',{selected:selected,heat:heat,interactive:true});
+  const host=document.getElementById('liftSelectedMuscles');
+  if(host)host.innerHTML=selected.length
+    ?selected.map(function(id){return '<span class="mm-chip on" onclick="toggleLiftMuscle(\''+id+'\')">'+esc(muscleLabel(id))+'</span>'}).join(' ')
+    :'<span class="muted">None selected yet (you can still log a lift).</span>';
+  const up=selected.filter(function(id){return MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].group==='upper'});
+  const lo=selected.filter(function(id){return MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].group==='lower'});
+  const upEl=document.getElementById('liftUpperChips');
+  const loEl=document.getElementById('liftLowerChips');
+  if(upEl)upEl.innerHTML=up.length?up.map(muscleLabel).map(esc).join(', '):'<span class="muted">none</span>';
+  if(loEl)loEl.innerHTML=lo.length?lo.map(muscleLabel).map(esc).join(', '):'<span class="muted">none</span>';
+}
+
+// Injuries / sore areas. Aurora keys so everything survives a local reload.
+const INJURY_STORAGE_KEY='aurora_injuries';
+let injuryLog=[];
+function loadInjuryLog(){
+  try{
+    const raw=localStorage.getItem(INJURY_STORAGE_KEY);
+    if(raw){const v=JSON.parse(raw);if(Array.isArray(v))injuryLog=v.map(normalizeInjury)}
+  }catch(e){injuryLog=[]}
+}
+function saveInjuryLog(){
+  try{localStorage.setItem(INJURY_STORAGE_KEY,JSON.stringify(injuryLog))}catch(e){}
+}
+function injurySeverityFactor(sev){
+  const s=String(sev||'').toLowerCase();
+  if(s==='minor')return 0.45;
+  if(s==='moderate')return 0.75;
+  if(s==='severe')return 1;
+  return 0.6;
+}
+function injuryRecoveryDays(sev){
+  const s=String(sev||'').toLowerCase();
+  if(s==='minor')return 5;
+  if(s==='moderate')return 14;
+  if(s==='severe')return 35;
+  return 10;
+}
+function defaultInjuryRecoveryDate(dateStr,sev){
+  const d=new Date((dateStr||isoLocal(new Date()))+'T00:00:00');
+  d.setDate(d.getDate()+injuryRecoveryDays(sev));
+  return isoLocal(d);
+}
+function normalizeInjury(x){
+  const o=Object.assign({id:muscleUid(),date:isoLocal(new Date()),area:'',muscles:[],side:'both',severity:'minor',source:'running',status:'active',notes:'',recoveryDays:null,recoveryDate:null},x||{});
+  if(!Array.isArray(o.muscles))o.muscles=[];
+  o.muscles=o.muscles.filter(function(m){return MUSCLE_BY_ID[m]});
+  if(!o.recoveryDays)o.recoveryDays=injuryRecoveryDays(o.severity);
+  if(!o.recoveryDate)o.recoveryDate=defaultInjuryRecoveryDate(o.date,o.severity);
+  return o;
+}
+function injuryRemaining(inj,now){
+  if(!inj||inj.status==='resolved')return 0;
+  const start=new Date((inj.date||isoLocal(now))+'T00:00:00');
+  const end=new Date((inj.recoveryDate||defaultInjuryRecoveryDate(inj.date,inj.severity))+'T00:00:00');
+  if(isNaN(start)||isNaN(end))return 0;
+  const total=Math.max(1,(end-start)/86400000);
+  const left=(end-now)/86400000;
+  if(left<=0)return 0;
+  return Math.max(0,Math.min(1,left/total));
+}
+function injuryRowFrom(btn){return btn&&btn.closest?btn.closest('.mm-inj-row'):null}
+function injurySave(btn){
+  const row=injuryRowFrom(btn);if(!row)return;
+  const id=row.getAttribute('data-id');
+  const inj=injuryLog.find(function(x){return x.id===id});if(!inj)return;
+  inj.area=row.querySelector('.mm-inj-area').value.trim();
+  const m=row.querySelector('.mm-inj-muscle').value;
+  inj.muscles=m?[m]:[];
+  inj.severity=row.querySelector('.mm-inj-sev').value;
+  inj.source=row.querySelector('.mm-inj-src').value;
+  inj.date=row.querySelector('.mm-inj-date').value||inj.date;
+  const rec=row.querySelector('.mm-inj-rec').value;
+  inj.recoveryDate=rec||defaultInjuryRecoveryDate(inj.date,inj.severity);
+  inj.recoveryDays=Math.max(1,Math.round((new Date(inj.recoveryDate+'T00:00:00')-new Date(inj.date+'T00:00:00'))/86400000));
+  saveInjuryLog();renderInjuryList();renderMuscleHeatMapUI();
+  toast('Injury saved');
+}
+function injuryToggle(btn){
+  const row=injuryRowFrom(btn);if(!row)return;
+  const id=row.getAttribute('data-id');
+  const inj=injuryLog.find(function(x){return x.id===id});if(!inj)return;
+  if(inj.status==='resolved'){
+    inj.status='active';
+    inj.recoveryDate=defaultInjuryRecoveryDate(inj.date,inj.severity);
+  }else{
+    inj.status='resolved';
+    inj.recoveryDate=isoLocal(new Date());
+  }
+  saveInjuryLog();renderInjuryList();renderMuscleHeatMapUI();
+  toast(inj.status==='resolved'?'Marked recovered':'Injury reopened');
+}
+function injuryDelete(btn){
+  const row=injuryRowFrom(btn);if(!row)return;
+  const id=row.getAttribute('data-id');
+  injuryLog=injuryLog.filter(function(x){return x.id!==id});
+  saveInjuryLog();renderInjuryList();renderMuscleHeatMapUI();
+}
+function injurySevChange(sel){
+  const row=injuryRowFrom(sel);if(!row)return;
+  const d=row.querySelector('.mm-inj-date').value||isoLocal(new Date());
+  row.querySelector('.mm-inj-rec').value=defaultInjuryRecoveryDate(d,sel.value);
+}
+function renderInjuryList(){
+  const host=document.getElementById('injuryList');
+  const empty=document.getElementById('injuryEmpty');
+  if(!host)return;
+  const now=new Date();
+  if(!injuryLog.length){host.innerHTML='';if(empty)empty.style.display='block';return}
+  if(empty)empty.style.display='none';
+  host.innerHTML=injuryLog.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))}).map(function(inj){
+    const rem=injuryRemaining(inj,now);
+    const rec=inj.recoveryDate||defaultInjuryRecoveryDate(inj.date,inj.severity);
+    const status=inj.status==='resolved'?'resolved':(rem<=0?'recovered (auto)':'active');
+    const pct=Math.round(rem*100);
+    const options=MUSCLE_DEFS.map(function(m){return '<option value="'+m.id+'" '+((inj.muscles&&inj.muscles[0])===m.id?'selected':'')+'>'+esc(m.label)+'</option>'}).join('');
+    const sev=['minor','moderate','severe'].map(function(s){return '<option value="'+s+'" '+(inj.severity===s?'selected':'')+'>'+s[0].toUpperCase()+s.slice(1)+'</option>'}).join('');
+    const src=['running','lifting','other'].map(function(s){return '<option value="'+s+'" '+(inj.source===s?'selected':'')+'>'+s[0].toUpperCase()+s.slice(1)+'</option>'}).join('');
+    return '<div class="mm-inj-row" data-id="'+esc(inj.id)+'">'
+      +'<div><label>Area / label</label><input class="mm-inj-area" type="text" value="'+esc(inj.area||'')+'" placeholder="e.g. left hamstring"></div>'
+      +'<div><label>Muscle</label><select class="mm-inj-muscle"><option value="">(pick muscle)</option>'+options+'</select></div>'
+      +'<div><label>Severity</label><select class="mm-inj-sev" onchange="injurySevChange(this)">'+sev+'</select></div>'
+      +'<div><label>Source</label><select class="mm-inj-src">'+src+'</select></div>'
+      +'<div><label>Start / recovery date</label><div class="row" style="gap:4px"><input class="mm-inj-date" type="date" value="'+esc(inj.date||'')+'" title="Start"><input class="mm-inj-rec" type="date" value="'+esc(rec)+'" title="Estimated recovery"></div></div>'
+      +'<div class="mm-inj-actions"><span class="mm-pill"><span class="mm-dot" style="background:'+(status==='active'?'#d85a3a':'#10ffa0')+'"></span>'+status+(status==='active'?' '+pct+'%':'')+'</span>'
+      +'<button type="button" class="mm-mini" onclick="injurySave(this)">Save</button>'
+      +'<button type="button" class="mm-mini" onclick="injuryToggle(this)">'+(inj.status==='resolved'?'Reopen':'Recovered')+'</button>'
+      +'<button type="button" class="mm-mini danger" onclick="injuryDelete(this)">Del</button></div>'
+      +'</div>';
+  }).join('');
+}
+function addInjuryEntry(pref){
+  injuryLog.push(normalizeInjury(Object.assign({date:isoLocal(new Date()),severity:'minor',source:'running',status:'active'},pref||{})));
+  saveInjuryLog();renderInjuryList();renderMuscleHeatMapUI();
+}
+
+// Heat model: effort-scaled decay for lifts, distance-scaled load for runs,
+// and injuries that hold the max heat until their recovery date.
+function effortFactor(e){
+  const s=String(e||'medium').toLowerCase();
+  if(s==='easy')return 0.55;
+  if(s==='hard')return 1;
+  return 0.8;
+}
+function recoveryHoursForEffort(e){
+  const s=String(e||'medium').toLowerCase();
+  if(s==='easy')return 24;
+  if(s==='hard')return 72;
+  return 48;
+}
+function liftEntryEffort(s){
+  if(s&&s.effort)return s.effort;
+  if(s&&s.rpe!=null){return s.rpe>=8?'hard':(s.rpe>=6?'medium':'easy')}
+  return 'medium';
+}
+function runEffort(r){
+  const dist=Number(r.distance)||0;
+  const ctx=contextFor(r);
+  const notes=((ctx&&Array.isArray(ctx.comments))?ctx.comments.join(' '):'')+' '+String(r.notes||'');
+  const n=notes.toLowerCase();
+  if(/easy|recovery|shake.?out|slow/.test(n))return 'easy';
+  if(/hard|tempo|interval|race|bonk| pr\b/.test(n))return 'hard';
+  if(dist>=10)return 'hard';
+  if(dist<=4)return 'easy';
+  return 'medium';
+}
+function computeMuscleHeatMap(now){
+  now=now||new Date();
+  const heatBy={},meta={};
+  MUSCLE_DEFS.forEach(function(m){heatBy[m.id]=0;meta[m.id]={sources:[],recoveryHoursRemaining:0}});
+
+  LIFTS.forEach(function(s){
+    if(!s||!s.date)return;
+    const dt=new Date(String(s.date)+'T12:00:00');
+    if(isNaN(dt))return;
+    const ageHrs=(now-dt)/3600000;
+    if(ageHrs<0||ageHrs>14*24)return;
+    let muscles=[];
+    if(Array.isArray(s.muscles)&&s.muscles.length)muscles=s.muscles.filter(function(m){return MUSCLE_BY_ID[m]});
+    if(!muscles.length){
+      const prs=Array.isArray(s.prs)?s.prs.join(' '):String(s.prs||'');
+      muscles=inferMusclesFromName([s.exercise,s.notes,prs].filter(Boolean).join(' '));
+    }
+    muscles=Array.from(new Set(muscles));
+    if(!muscles.length)return;
+    const effort=liftEntryEffort(s);
+    const sets=Math.max(1,Number(s.sets)||1);
+    const baseRec=recoveryHoursForEffort(effort);
+    const baseAmt=2.2*effortFactor(effort)*Math.min(1.4,0.85+sets/30);
+    const freq=Math.min(2.2,0.75+0.25*sets);
+    muscles.forEach(function(m){
+      const amt=baseAmt*freq;
+      const remainHrs=Math.max(0,baseRec-ageHrs);
+      const decay=Math.max(0,Math.min(1,remainHrs/baseRec));
+      const contrib=amt*decay;
+      if(contrib<=0.02)return;
+      heatBy[m]+=contrib;
+      meta[m].sources.push({kind:'lift',date:s.date,amount:+contrib.toFixed(2),effort:effort});
+      meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining,remainHrs*(contrib/Math.max(0.1,amt)));
+    });
+  });
+
+  RUNS.forEach(function(r){
+    if(!r||!r.date)return;
+    const dt=new Date(String(r.date)+'T12:00:00');
+    if(isNaN(dt))return;
+    const ageHrs=(now-dt)/3600000;
+    if(ageHrs<0||ageHrs>10*24)return;
+    const dist=Number(r.distance)||0;
+    if(dist<=0)return;
+    const eff=runEffort(r);
+    const baseRec=recoveryHoursForEffort(eff)+Math.min(24,dist*1.5);
+    const remainHrs=Math.max(0,baseRec-ageHrs);
+    const decay=Math.max(0,Math.min(1,remainHrs/baseRec));
+    if(decay<=0)return;
+    const base=Math.min(3.2,0.7+dist*0.18)*effortFactor(eff);
+    [['quads',1],['hamstrings',0.9],['calves',1],['glutes',0.8],['tibialis',0.45]].forEach(function(t){
+      const m=t[0],contrib=base*t[1]*decay;
+      heatBy[m]+=contrib;
+      meta[m].sources.push({kind:'run',date:String(r.date),amount:+contrib.toFixed(2),effort:eff});
+      meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining,remainHrs*0.7);
+    });
+  });
+
+  injuryLog.forEach(function(inj){
+    const rem=injuryRemaining(inj,now);
+    if(rem<=0)return;
+    const muscles=(inj.muscles&&inj.muscles.length)?inj.muscles:inferMusclesFromName(inj.area||'');
+    const sev=injurySeverityFactor(inj.severity);
+    const amt=2.5+3.5*sev*rem;
+    muscles.forEach(function(m){
+      if(!MUSCLE_BY_ID[m])return;
+      heatBy[m]=Math.max(heatBy[m]||0,amt);
+      meta[m].sources.push({kind:'injury',date:inj.date,amount:+amt.toFixed(2),severity:inj.severity,area:inj.area||muscleLabel(m)});
+      const rec=new Date((inj.recoveryDate||defaultInjuryRecoveryDate(inj.date,inj.severity))+'T00:00:00');
+      meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining,Math.max(0,(rec-now)/3600000));
+    });
+  });
+
+  const heatLevel={};
+  Object.keys(heatBy).forEach(function(k){
+    const v=heatBy[k];
+    let lvl=0;
+    if(v>4.5)lvl=5;else if(v>3.2)lvl=4;else if(v>2)lvl=3;else if(v>1)lvl=2;else if(v>0.25)lvl=1;
+    heatLevel[k]=lvl;
+  });
+  return {heatByMuscle:heatLevel,raw:heatBy,meta:meta};
+}
+
+let heatViewMode=(function(){try{return localStorage.getItem('aurora_heat_mode')==='advanced'?'advanced':'simple'}catch(e){return 'simple'}})();
+function setHeatViewMode(mode){
+  heatViewMode=mode==='advanced'?'advanced':'simple';
+  try{localStorage.setItem('aurora_heat_mode',heatViewMode)}catch(e){}
+  const s=document.getElementById('heatModeSimple');
+  const a=document.getElementById('heatModeAdvanced');
+  if(s)s.classList.toggle('active',heatViewMode==='simple');
+  if(a)a.classList.toggle('active',heatViewMode==='advanced');
+  renderMuscleHeatMapUI();
+}
+function formatHoursShort(h){
+  h=Math.max(0,Math.round(h));
+  if(h<24)return h+'h';
+  return Math.round(h/24)+'d';
+}
+function flipMuscleHeat(btn){
+  const inner=document.getElementById('muscleSpinInner');
+  if(!inner)return;
+  inner.classList.toggle('show-back');
+  if(btn)btn.textContent=inner.classList.contains('show-back')?'Flip to front':'Flip to back';
+}
+function renderMuscleHeatMapUI(){
+  const model=computeMuscleHeatMap(new Date());
+  const heat=model.heatByMuscle;
+  renderMuscleFigure('muscleFrontHome','front',{heat:heat,interactive:false});
+  renderMuscleFigure('muscleBackHome','back',{heat:heat,interactive:false});
+  const items=MUSCLE_DEFS.map(function(m){
+    return {id:m.id,label:m.label,group:m.group,lvl:heat[m.id]||0,raw:model.raw[m.id]||0,recHrs:Math.round(model.meta[m.id].recoveryHoursRemaining||0)};
+  }).sort(function(a,b){return b.raw-a.raw||b.lvl-a.lvl});
+  const hot=items.filter(function(x){return x.lvl>0});
+  const summary=document.getElementById('muscleHeatSummary');
+  const adv=document.getElementById('muscleHeatAdvanced');
+  const title=document.getElementById('heatDetailTitle');
+  const sub=document.getElementById('heatDetailSub');
+  if(title)title.textContent=heatViewMode==='advanced'?'Current load (advanced)':'Current load (simple)';
+  if(sub)sub.textContent=heatViewMode==='advanced'
+    ?'Per-muscle load score (0-5), estimated recovery time remaining, and source. Auto-updates from runs, lifts, and injuries.'
+    :'Top stressed areas right now. Switch to Advanced for per-muscle scores and recovery ETA.';
+  const badge=function(lvl){
+    return '<span class="mm-pill"><span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[lvl]+'"></span>'+MUSCLE_HEAT_NAMES[lvl]+' ('+lvl+'/5)</span>';
+  };
+  if(summary){
+    if(!hot.length){summary.innerHTML='<p class="muted">No notable muscle stress right now. Log a lift, run or injury to see the heat map.</p>'}
+    else{
+      summary.innerHTML='<div class="mm-grid">'+hot.slice(0,6).map(function(x){
+        return '<div style="background:#ffffff05;border:1px solid var(--line);border-radius:12px;padding:10px">'
+          +'<div class="row"><b style="font-size:12px">'+esc(x.label)+'</b>'+badge(x.lvl)+'</div>'
+          +'<div class="muted" style="margin-top:6px">'+(x.group==='upper'?'Upper body':'Lower body')+(x.recHrs>0?' &middot; ~'+formatHoursShort(x.recHrs)+' to settle':' &middot; settled')+'</div></div>';
+      }).join('')+'</div>';
+    }
+  }
+  if(adv){
+    adv.style.display=heatViewMode==='advanced'?'block':'none';
+    if(heatViewMode==='advanced'){
+      const block=function(name,arr){
+        return '<div style="margin-top:12px"><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">'+name+'</div>'
+          +arr.map(function(x){return '<div class="mm-kv"><span><b>'+esc(x.label)+'</b> <span class="muted">('+x.lvl+'/5)</span></span><span class="muted">'+(x.recHrs>0?'~'+formatHoursShort(x.recHrs)+' left':'recovered')+'</span></div>'}).join('')+'</div>';
+      };
+      adv.innerHTML=block('Upper body',items.filter(function(x){return x.group==='upper'}))
+        +block('Lower body',items.filter(function(x){return x.group==='lower'}));
+    }else{adv.innerHTML=''}
+  }
+}
+
+function heatMapCard(){
+  const legend=MUSCLE_HEAT_COLORS.map(function(c,i){return '<span><i style="background:'+c+'"></i>'+MUSCLE_HEAT_NAMES[i]+'</span>'}).join('');
+  return `<section class="card mm-panel">
+  <div class="mm-panel-head"><div><div class="eyebrow">Body load</div><div class="h2">Muscle stress heat map</div>
+  <p class="muted" style="margin:0;max-width:560px">Live view of muscle stress from logged lifting, runs and injuries. Heat fades automatically as recovery time elapses.</p></div>
+  <div class="mm-tools"><button type="button" class="mm-btn${heatViewMode==='simple'?' active':''}" id="heatModeSimple" onclick="setHeatViewMode('simple')">Simple</button>
+  <button type="button" class="mm-btn${heatViewMode==='advanced'?' active':''}" id="heatModeAdvanced" onclick="setHeatViewMode('advanced')">Advanced</button>
+  <button type="button" class="mm-btn" id="heatFlipBtn" onclick="flipMuscleHeat(this)">Flip to back</button></div></div>
+  <div class="mm-cols">
+    <div class="mm-box narrow"><div class="mm-spin"><div class="mm-spin-inner" id="muscleSpinInner">
+      <div class="mm-face front"><div class="mm-face-label">Front</div><div id="muscleFrontHome" class="mm-figure"></div></div>
+      <div class="mm-face back"><div class="mm-face-label">Back</div><div id="muscleBackHome" class="mm-figure"></div></div>
+    </div></div><div class="mm-legend">${legend}</div></div>
+    <div class="mm-box"><h3 class="mm-h3" id="heatDetailTitle">Current load</h3>
+      <p class="muted" id="heatDetailSub">Top stressed areas right now.</p>
+      <div id="muscleHeatSummary"></div><div id="muscleHeatAdvanced" style="display:none"></div>
+      <p class="mm-note">Auto-decay: easy ~24h, medium ~48h, hard ~72h to feel normal. Running adds lower-body load. Injuries hold heat until their estimated recovery date or until marked recovered.</p>
+    </div>
+  </div></section>`;
+}
+function liftMusclePanel(){
+  const effort=liftEffort();
+  const opts=['easy','medium','hard'].map(function(e){return '<option value="'+e+'" '+(effort===e?'selected':'')+'>'+e[0].toUpperCase()+e.slice(1)+'</option>'}).join('');
+  return `<section class="card mm-panel">
+  <div class="mm-panel-head"><div><div class="eyebrow">Muscles worked</div><div class="h2">Pick the muscles you trained</div>
+  <p class="muted" style="margin:0;max-width:520px">Click a region on either figure. The selection and effort are saved with the lift and feed the heat map.</p></div>
+  <div class="mm-tools"><label class="muted" style="font-size:11px">Effort</label>
+    <select id="liftEffort" style="max-width:130px;padding:8px" onchange="syncPickerEffort(this.value)">${opts}</select>
+    <button type="button" class="mm-btn" onclick="clearLiftMuscleSelection()">Clear</button></div></div>
+  <div class="mm-cols"><div class="mm-box"><div class="mm-figures">
+    <div><div class="mm-face-label">Front (click)</div><div id="liftMuscleFront" class="mm-figure"></div></div>
+    <div><div class="mm-face-label">Back (click)</div><div id="liftMuscleBack" class="mm-figure"></div></div>
+  </div></div>
+  <div class="mm-box"><h3 class="mm-h3">Selected muscles</h3>
+    <div id="liftSelectedMuscles" class="muted" style="min-height:22px"></div>
+    <div class="mm-split"><div><h4>Upper body</h4><div id="liftUpperChips" class="muted">none</div></div>
+    <div><h4>Lower body</h4><div id="liftLowerChips" class="muted">none</div></div></div>
+    <p class="mm-note">Effort scales the load (easy / medium / hard). Sets scale it further. Advanced entries without a picked muscle use the exercise name as a fallback.</p>
+  </div></div></section>`;
+}
+function injuryPanel(){
+  return `<section class="card mm-panel">
+  <div class="mm-panel-head"><div><div class="eyebrow">Injuries / sore areas</div><div class="h2">Recovery watch</div>
+  <p class="muted" style="margin:0;max-width:560px">Log an injury from running or lifting. Recovery time is set from severity (5 / 14 / 35 days) and is editable. Injuries feed the heat map until recovered or expired.</p></div>
+  <button type="button" class="btn secondary" style="min-height:36px;padding:8px 12px" id="addInjuryRowBtn" onclick="addInjuryEntry()">+ Add injury</button></div>
+  <div id="injuryList" style="margin-top:10px"></div>
+  <div id="injuryEmpty" class="muted" style="margin-top:8px">No injuries logged.</div>
+  </section>`;
+}
+
+let MM_HEAT_INIT=false;
+function initMuscleHeatUI(){
+  if(MM_HEAT_INIT)return;
+  MM_HEAT_INIT=true;
+  loadLiftMuscleSelection();
+  loadInjuryLog();
+  // innerHTML is replaced on every render, so the heartbeat only recomputes
+  // from data; all controls use inline handlers that survive re-rendering.
+  setInterval(function(){try{renderMuscleHeatMapUI();renderLiftMusclePicker()}catch(e){}},60*1000);
+}
+function afterHeatRender(){
+  try{initMuscleHeatUI()}catch(e){}
+  try{renderMuscleHeatMapUI()}catch(e){}
+  try{renderLiftMusclePicker()}catch(e){}
+  try{renderInjuryList()}catch(e){}
+}
+
 function render(){
   applySeasonTheme();
   if(replayTimer){clearInterval(replayTimer);replayTimer=null}
@@ -1713,6 +2292,7 @@ function render(){
     :h.indexOf("#runs/")===0?report(h.split("/")[1])
     :home();
   document.getElementById("app").innerHTML=view;
+  afterHeatRender();
   var status=document.getElementById("status");
   if(status){status.textContent=window.__AURORA_LIVE__?"LIVE":"SNAPSHOT"}
   // Draw synchronously: the chart boxes have a fixed height, so layout is
