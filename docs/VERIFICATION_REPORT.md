@@ -441,14 +441,19 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   a Category selector (Upper body / Lower body). Existing sessions without a
   category default to Upper. The list view shows the category (e.g., "Category:
   Upper body · Effort: hard").
-- **Anatomical flame heat map.** A semi-realistic front/back SVG figure with
-  24 muscle regions (each side mirrored) renders on the home view (auto-rotating)
-  and the lift picker (clickable). Heat comes from lifts (selected muscles ×
-  effort × sets, 24–72h decay), runs (lower-body muscles, distance/effort,
-  10-day decay), and injuries (severity-weighted, until recovery date). Five
-  levels render as animated flame layers (core/inner/outer/glow + embers) via
-  CSS `keyframes` and `data-heat` attributes. The lift picker groups selections
-  into Upper body / Lower body chips.
+- **Anatomical flame heat map.** A lifelike full-body front/back SVG figure
+  (head-to-toe, viewBox 0 0 240 600) with 22 exaggerated, distinctly shaped
+  muscle regions renders on the home view (auto-rotating via CSS 3D `rotateY`)
+  and the lift picker (clickable). Muscle regions: head, neck, traps, shoulders,
+  front/side/rear delts, chest, lats, biceps, triceps, forearms, abs, obliques,
+  lower back, glutes, quads, hamstrings, calves, adductors, abductors. Heat
+  comes from lifts (selected muscles × effort × sets, 24–72h decay), runs
+  (lower-body muscles: quads, hamstrings, glutes, calves, adductors, abductors,
+  distance/effort, 10-day decay), and injuries (severity-weighted, until
+  recovery date). Five levels render as animated flame layers
+  (core/inner/outer/glow + ember particles) via CSS `keyframes` (flicker, dance,
+  pulse, ember float) and `data-heat` attributes. The lift picker groups
+  selections into Upper body / Lower body chips.
 - **Injury logging feeds the heat map.** A panel lets the user log injuries with
   area, muscle, severity (minor/moderate/severe), source (running/lifting),
   date, and editable recovery date. Entries persist in `aurora_injuries`

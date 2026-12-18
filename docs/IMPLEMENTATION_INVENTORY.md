@@ -362,21 +362,24 @@ default to "upper". The `liftRow()` display shows the category (e.g., "Category:
 Upper body · Effort: hard"). The advanced form is unchanged.
 
 **Anatomical heat map with flame visualization.**
-A semi-realistic front/back human figure is rendered in SVG. Muscle regions are
-defined with anatomical paths (chest, lats, quads, etc., each side mirrored).
-Heat from three sources feeds the figure:
+A lifelike full-body front/back figure (head-to-toe, viewBox 0 0 240 600) is
+rendered in SVG with 22 exaggerated, distinctly shaped muscle regions for easy
+clicking and visibility. Muscle regions: head, neck, traps, shoulders, front/side/rear
+delts, chest, lats, biceps, triceps, forearms, abs, obliques, lower back, glutes,
+quads, hamstrings, calves, adductors, abductors. Each side is mirrored where
+applicable. Heat from three sources feeds the figure:
 - Lifts: selected muscles × effort (easy/medium/hard) × sets, with exponential
   decay over ~24–72h.
-- Runs: lower-body muscles (quads, hamstrings, glutes, calves, shins) scaled by
-  distance and run effort, with ~10-day decay.
+- Runs: lower-body muscles (quads, hamstrings, glutes, calves, adductors,
+  abductors) scaled by distance and run effort, with ~10-day decay.
 - Injuries: logged areas hold heat at severity-weighted levels until their
   estimated recovery date or until marked recovered.
-The heat renders as animated flame layers (core/inner/outer/glow) with
-flickering `keyframes` and floating embers at level 3+. Five discrete levels
-(recovered → warm → orange → red-hot → very hot → extreme) map to CSS
+The heat renders as animated flame layers (core/inner/outer/glow + ember particles)
+with flickering `keyframes` (flicker, dance, pulse, ember float). Five discrete
+levels (recovered → warm → orange → red-hot → very hot → extreme) map to CSS
 `data-heat` attributes. The home view auto-rotates the figure (CSS 3D
-`rotateY`), and the lift picker lets the user click regions to select muscles,
-which are then grouped into Upper body / Lower body chips.
+`rotateY`); the lift picker uses the same figure interactively with clickable
+regions grouped into Upper body / Lower body chips.
 
 **Injury / sore-area logging feeds the heat map.**
 A dedicated panel (`injuryPanel`) lets the user add entries with area name,
