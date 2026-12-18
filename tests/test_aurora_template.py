@@ -511,7 +511,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v8"
+    assert G.SW_CACHE == "coach-dashboard-v9-musclemap"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
@@ -630,6 +630,8 @@ var window={};
         "contextFor", "contextSplits", "normalizeRun", "fadePct", "runScore",
         "scoreCard", "liftE1rm", "liftBestBefore", "liftPrFor", "liftPrList",
         "setLiftMode", "liftModeButton", "liftRow", "liftForm", "lift", "saveLift",
+        "liftEffort", "selectedMusclesForCurrentLift", "inferMusclesFromName",
+        "loadLiftMuscleSelection", "saveLiftMuscleSelection", "clearLiftMuscleSelection",
         "localISODate", "toast", "openSheet", "closeSheet", "go",
     )
     iife = re.search(r"const RUNS=\[\];\n\(function\(\)\{.*?\n\}\)\(\);", template, re.S)
