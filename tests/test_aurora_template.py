@@ -47,8 +47,11 @@ def test_template_has_no_unfilled_placeholders(template):
 
 
 def test_template_is_not_a_static_snapshot(template):
-    """The pure-static rewrite used ``const raw=`` and no live hooks."""
-    assert "const raw=" not in template
+    """The pure-static rewrite used ``const raw=`` with a giant data blob and no live hooks."""
+    # Allow legitimate localStorage reads like const raw=localStorage.getItem('aurora_muscle_selection')
+    # The static snapshot had a massive inline data assignment: const raw=`...huge data...`;
+    static_raw_pattern = "const raw=`"
+    assert static_raw_pattern not in template, "Static raw data blob detected"
     assert "syncGarmin" in template
     assert 'fetch("/sync"' in template
 
@@ -614,6 +617,40 @@ var location={search:"",hash:"#home"};
 var document={getElementById:function(){return null}};
 function render(){}
 var window={};
+var liftSelectedMuscles=new Set();
+var MUSCLE_DEFS=[
+  {id:'neck',label:'Neck',group:'upper',side:'front'},
+  {id:'shoulders',label:'Shoulders',group:'upper',side:'front'},
+  {id:'chest',label:'Chest',group:'upper',side:'front'},
+  {id:'biceps',label:'Biceps',group:'upper',side:'front'},
+  {id:'biceps_r',label:'Biceps (R)',group:'upper',side:'front'},
+  {id:'forearms',label:'Forearms',group:'upper',side:'front'},
+  {id:'forearms_r',label:'Forearms (R)',group:'upper',side:'front'},
+  {id:'abs',label:'Abs / Core',group:'upper',side:'front'},
+  {id:'obliques',label:'Obliques',group:'upper',side:'front'},
+  {id:'obliques_r',label:'Obliques (R)',group:'upper',side:'front'},
+  {id:'quads',label:'Quads',group:'lower',side:'front'},
+  {id:'tibialis',label:'Shins',group:'lower',side:'front'},
+  {id:'tibialis_r',label:'Shins (R)',group:'lower',side:'front'},
+  {id:'traps',label:'Traps',group:'upper',side:'back'},
+  {id:'rear_delts',label:'Rear Delts',group:'upper',side:'back'},
+  {id:'lats',label:'Lats',group:'upper',side:'back'},
+  {id:'triceps',label:'Triceps',group:'upper',side:'back'},
+  {id:'triceps_r',label:'Triceps (R)',group:'upper',side:'back'},
+  {id:'lower_back',label:'Lower Back',group:'upper',side:'back'},
+  {id:'glutes',label:'Glutes',group:'lower',side:'back'},
+  {id:'hamstrings',label:'Hamstrings',group:'lower',side:'back'},
+  {id:'calves',label:'Calves',group:'lower',side:'back'},
+  {id:'calves_r',label:'Calves (R)',group:'lower',side:'back'}
+];
+var MUSCLE_BY_ID=Object.fromEntries(MUSCLE_DEFS.map(function(m){return [m.id,m]}));
+function computeMuscleHeatMap(){return {heatByMuscle:{},raw:{},meta:{}};}
+function renderLiftMusclePicker(){}
+function renderMuscleFigure(){}
+function muscleSvg(){return '';}
+function generateFlamePaths(){return '';}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');}
+function muscleLabel(id){return (MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].label)||String(id||'');}
 """
     lines = [ln for ln in template.splitlines() if ln.startswith((
         "const SUMMARY=", "const COACH=", "const RUN_CONTEXT=",
@@ -632,6 +669,9 @@ var window={};
         "setLiftMode", "liftModeButton", "liftRow", "liftForm", "lift", "saveLift",
         "liftEffort", "selectedMusclesForCurrentLift", "inferMusclesFromName",
         "loadLiftMuscleSelection", "saveLiftMuscleSelection", "clearLiftMuscleSelection",
+        "renderLiftMusclePicker", "renderMuscleFigure", "muscleSvg",
+        "generateFlamePaths", "escapeHtml", "muscleLabel",
+        "liftMusclePanel", "injuryPanel",
         "localISODate", "toast", "openSheet", "closeSheet", "go",
     )
     iife = re.search(r"const RUNS=\[\];\n\(function\(\)\{.*?\n\}\)\(\);", template, re.S)

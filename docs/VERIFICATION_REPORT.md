@@ -436,7 +436,25 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   session whose stored date is after the local date of its own `id` timestamp,
   and is a no-op on a second call. Legacy rows without a timestamp are left
   alone. The PWA cache was `coach-dashboard-v6` for this fix; the seasonal shell
-  is `coach-dashboard-v8`.
+  is `coach-dashboard-v9-musclemap`.
+- **Simple lifts get Upper/Lower body category.** The simple form now includes
+  a Category selector (Upper body / Lower body). Existing sessions without a
+  category default to Upper. The list view shows the category (e.g., "Category:
+  Upper body · Effort: hard").
+- **Anatomical flame heat map.** A semi-realistic front/back SVG figure with
+  24 muscle regions (each side mirrored) renders on the home view (auto-rotating)
+  and the lift picker (clickable). Heat comes from lifts (selected muscles ×
+  effort × sets, 24–72h decay), runs (lower-body muscles, distance/effort,
+  10-day decay), and injuries (severity-weighted, until recovery date). Five
+  levels render as animated flame layers (core/inner/outer/glow + embers) via
+  CSS `keyframes` and `data-heat` attributes. The lift picker groups selections
+  into Upper body / Lower body chips.
+- **Injury logging feeds the heat map.** A panel lets the user log injuries with
+  area, muscle, severity (minor/moderate/severe), source (running/lifting),
+  date, and editable recovery date. Entries persist in `aurora_injuries`
+  localStorage, show on the heat map until resolved/expired, and display a
+  recovery countdown. The home heat panel auto-rotates the figure; the lift
+  picker uses the same figure interactively.
 - **Seasonal wraps follow the browser's local date.** `seasonFor()` chooses a
   theme and a Wrapped scope from the device's calendar day alone, never a
   network lookup: Christmas Dec 1-26, New Year Dec 27-Jan 2, Valentine's Day
