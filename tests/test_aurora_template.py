@@ -514,7 +514,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v9-musclemap"
+    assert G.SW_CACHE == "coach-dashboard-v10-flames"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):
