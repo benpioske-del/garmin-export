@@ -1565,7 +1565,77 @@ function filterRows(){
 function liftModeButton(m,label){
   return '<button class="btn'+(LIFT_MODE===m?"":" secondary")+'" onclick="setLiftMode(&apos;'+m+'&apos;)">'+label+'</button>';
 }
+function liftEditingKey(){return (typeof window!=='undefined'&&window.__liftEditId)?String(window.__liftEditId):''}
+function editLift(id){
+  if(id==null||id==="")return;
+  if(typeof window!=='undefined')window.__liftEditId=liftEditingKey()===String(id)?'':String(id);
+  go("#lift");
+}
+function cancelLiftEdit(){if(typeof window!=='undefined')window.__liftEditId='';go("#lift")}
+function musclesForCategory(cat){
+  return String(cat||'').toLowerCase()==='lower'
+    ? ['quads','glutes','hamstrings','calves','adductors']
+    : ['chest','lats','shoulders','triceps','biceps','forearms','traps'];
+}
+function saveLiftEdit(e,id){
+  e.preventDefault();
+  var s=LIFTS.find(function(x){return String(x.id)===String(id)});
+  if(!s)return;
+  var f=new FormData(e.target);
+  var date=String(f.get('date')||'').trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(date))s.date=date;
+  var bw=f.get('bw');
+  s.bodyweight=(bw==null||bw==='')?null:+bw;
+  s.effort=f.get('effort')||s.effort||'medium';
+  if(s.mode==='simple'){
+    s.simpleCategory=f.get('simpleCategory')==='lower'?'lower':'upper';
+    // Category is the declared body split for a simple entry, so it drives the
+    // heat map muscles until the entry is changed again.
+    s.muscles=musclesForCategory(s.simpleCategory);
+  }else{
+    s.exercise=String(f.get('ex')||'').trim()||s.exercise||'not recorded';
+    s.sets=Math.max(1,+f.get('sets')||1);
+    s.reps=+f.get('reps')||0;
+    s.weight=+f.get('weight')||0;
+    var rpe=f.get('rpe');s.rpe=(rpe==null||rpe==='')?null:+rpe;
+    var rest=f.get('rest');s.restSec=(rest==null||rest==='')?null:+rest;
+    s.notes=String(f.get('notes')||'');
+  }
+  s.prs=String(f.get('prs')||'').split(',').map(function(x){return x.trim()}).filter(Boolean);
+  s.autoPr=liftPrFor(s,liftBestBefore(LIFTS.indexOf(s)));
+  localStorage.setItem('aurora_lifts',JSON.stringify(LIFTS));
+  if(typeof window!=='undefined')window.__liftEditId='';
+  toast('Session updated');
+  go('#lift');
+}
+function liftEditRow(s){
+  var simple=s.mode==='simple';
+  var cat=s.simpleCategory==='lower'?'lower':'upper';
+  var eff=liftEntryEffort(s);
+  var opts=function(list,cur){return list.map(function(v){return '<option value="'+v+'" '+(cur===v?'selected':'')+'>'+v[0].toUpperCase()+v.slice(1)+'</option>'}).join('')};
+  var fields='<label>Date<input name="date" type="date" value="'+esc(s.date||'')+'"></label>'
+    +'<label>Bodyweight, lb<input name="bw" type="number" step="0.1" value="'+(s.bodyweight==null?'':esc(s.bodyweight))+'" placeholder="not recorded"></label>';
+  if(simple){
+    fields+='<label>Category<select name="simpleCategory">'+(cat==='lower'
+      ?'<option value="lower" selected>Lower body</option><option value="upper">Upper body</option>'
+      :'<option value="upper" selected>Upper body</option><option value="lower">Lower body</option>')+'</select></label>'
+      +'<label>How did the lift feel?<select name="effort">'+opts(['easy','medium','hard'],eff)+'</select></label>';
+  }else{
+    fields+='<label>Exercise<input name="ex" value="'+esc(s.exercise||'')+'"></label>'
+      +'<div class="grid g3"><label>Weight, lb<input name="weight" type="number" step="0.5" value="'+(s.weight==null?'':esc(s.weight))+'" placeholder="not recorded"></label>'
+      +'<label>Sets<input name="sets" type="number" min="1" value="'+(s.sets==null?'':esc(s.sets))+'" placeholder="not recorded"></label>'
+      +'<label>Reps per set<input name="reps" type="number" min="1" value="'+(s.reps==null?'':esc(s.reps))+'" placeholder="not recorded"></label></div>'
+      +'<div class="grid g2"><label>RPE (optional)<input name="rpe" type="number" step="0.5" min="1" max="10" value="'+(s.rpe==null?'':esc(s.rpe))+'" placeholder="not recorded"></label>'
+      +'<label>Rest, sec (optional)<input name="rest" type="number" min="0" value="'+(s.restSec==null?'':esc(s.restSec))+'" placeholder="not recorded"></label></div>'
+      +'<label>How did the lift feel?<select name="effort">'+opts(['easy','medium','hard'],eff)+'</select></label>'
+      +'<label>How it moved / notes<textarea name="notes" rows="2">'+esc(s.notes||'')+'</textarea></label>';
+  }
+  fields+='<label>PRs hit today <span class="muted">(comma separated; blank means none)</span><input name="prs" value="'+esc((s.prs||[]).join(', '))+'" placeholder="e.g. Bench press 185 lb x 5"></label>'
+    +'<div class="row"><button class="btn">SAVE CHANGES</button><button type="button" class="btn secondary" onclick="cancelLiftEdit()">Cancel</button></div>';
+  return card('<div class="eyebrow">Edit lift session</div><form id="lifteditform" class="form" onsubmit="saveLiftEdit(event,&apos;'+esc(s.id||'')+'&apos;)">'+fields+'</form>');
+}
 function liftRow(s,index){
+  if(s&&s.id!=null&&String(s.id)===liftEditingKey())return liftEditRow(s);
   var prs=liftPrList(s,index);
   var detail;
   if(s.mode==="simple"){
@@ -1578,7 +1648,9 @@ function liftRow(s,index){
       +(s.restSec!=null?' &middot; rest '+esc(s.restSec)+'s':'');
   }
   var chips=prs.length?prs.map(function(p){return '<span class="chip good">PR '+esc(p)+'</span>'}).join(""):'';
-  return card('<div class="row"><div><b>'+esc(s.date)+'</b><div class="muted">'+detail+'</div></div><div class="muted">BW '+(s.bodyweight==null?"not recorded":esc(s.bodyweight))+'</div></div>'
+  return card('<div class="row"><div><b>'+esc(s.date)+'</b><div class="muted">'+detail+'</div></div>'
+    +'<div class="row" style="gap:8px;align-items:center"><span class="muted">BW '+(s.bodyweight==null?"not recorded":esc(s.bodyweight))+'</span>'
+    +'<button type="button" class="btn secondary" style="min-height:32px;padding:6px 10px" onclick="editLift(&apos;'+esc(s.id||'')+'&apos;)">Edit</button></div></div>'
     +(chips?'<div class="row" style="margin-top:10px">'+chips+'</div>':'')
     +(s.notes?'<p class="muted">'+commentHtml(s.notes)+'</p>':''));
 }
@@ -2257,6 +2329,7 @@ function computeMuscleHeatMap(now){
       const prs=Array.isArray(s.prs)?s.prs.join(' '):String(s.prs||'');
       muscles=inferMusclesFromName([s.exercise,s.notes,prs].filter(Boolean).join(' '));
     }
+    if(!muscles.length&&(s.mode==='simple'||s.simpleCategory))muscles=musclesForCategory(s.simpleCategory);
     muscles=Array.from(new Set(muscles));
     if(!muscles.length)return;
     const effort=liftEntryEffort(s);
