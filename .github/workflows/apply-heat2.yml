@@ -1,0 +1,23 @@
+name: apply heat2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply patch and push
+        run: |
+          set -e
+          for f in .tmp_heat_0 .tmp_heat_1 .tmp_heat_2 .tmp_heat_3; do cut -c2- "$f"; done | tr -d '\n' | base64 -d | gunzip > /tmp/heat2.patch
+          git apply --whitespace=nowarn /tmp/heat2.patch
+          git rm -q .tmp_heat_0 .tmp_heat_1 .tmp_heat_2 .tmp_heat_3 .github/workflows/apply-heat2.yml
+          git config user.name "benpioske-del"
+          git config user.email "benpioske@gmail.com"
+          git add flow_outputs/aurora_dashboard.html tests/test_aurora_template.py
+          git commit -m "dashboard: muscle-based body split, 3 cold/neutral/3 heat levels, working simple/advanced heat view"
+          git push origin HEAD:main
