@@ -169,7 +169,7 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 @media(prefers-reduced-motion:reduce){.season-hero:after{display:none}}
 @media(max-width:640px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.top{margin:0 0 18px;padding:0}.app{padding-bottom:35px}.nav{position:static;justify-content:flex-start;gap:6px;background:none;border:0;padding:0 0 14px}.nav a{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px}.nav b{font-size:15px}.fab{bottom:26px;right:24px}}
-/* Muscle stress heat map + lift picker (ported from the classic dashboard). */
+/* Heat stress body map: lifelike front/back model, 7 levels from ice to flaming. */
 .mm-panel{margin:14px 0}
 .mm-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .mm-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -177,45 +177,50 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 .mm-btn.active{color:var(--cyan);border-color:#00f5ff66;background:#00f5ff14}
 .mm-cols{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
 .mm-box{background:#ffffff05;border:1px solid var(--line);border-radius:14px;padding:14px;flex:1 1 280px;min-width:240px}
-.mm-box.narrow{flex:0 1 330px;max-width:390px}
+.mm-box.narrow{flex:0 1 300px;max-width:340px}
 .mm-h3{margin:0 0 8px;font-size:13px;color:var(--text)}
-.mm-spin{perspective:1000px;max-width:320px;margin:0 auto}
+.mm-spin{perspective:1000px;max-width:260px;margin:0 auto}
 @keyframes mmSpin360{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
 @keyframes flameFlicker{0%,100%{opacity:1;transform:scaleY(1) translateY(0)}25%{opacity:.85;transform:scaleY(1.05) translateY(-2px)}50%{opacity:.95;transform:scaleY(.95) translateY(1px)}75%{opacity:.9;transform:scaleY(1.08) translateY(-1px)}}
 @keyframes flameDance{0%,100%{transform:translateX(0) skewX(0)}25%{transform:translateX(-1px) skewX(2deg)}50%{transform:translateX(1px) skewX(-1deg)}75%{transform:translateX(-.5px) skewX(1deg)}}
 @keyframes emberFloat{0%,100%{transform:translateY(0) scale(1);opacity:.8}50%{transform:translateY(-8px) scale(.7);opacity:.4}}
 @keyframes intensePulse{0%,100%{filter:drop-shadow(0 0 4px #ff3300) drop-shadow(0 0 8px #ff6600)}50%{filter:drop-shadow(0 0 8px #ff2200) drop-shadow(0 0 16px #ff8800)}}
-.mm-spin-inner{position:relative;transform-style:preserve-3d;transition:transform .5s ease;min-height:600px;transform:rotateY(0deg);animation:mmSpin360 25s linear infinite}
+.mm-spin-inner{position:relative;transform-style:preserve-3d;transition:transform .5s ease;min-height:604px;transform:rotateY(0deg);animation:mmSpin360 25s linear infinite}
 .mm-spin-inner.show-back{transform:rotateY(180deg)}
 .mm-spin-inner.mm-spin-manual{animation:none}
 .mm-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .mm-face.back{transform:rotateY(180deg)}
 .mm-face-label{text-align:center;margin-bottom:6px;font-weight:700;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.mm-figure{width:100%;max-width:300px;margin:0 auto}
-.mm-figure svg{width:100%;height:auto;display:block}
-.mm-body-silhouette{fill:#121a22;stroke:#2a3a4a;stroke-width:1.5}
-.mm-muscle-region{fill:none;stroke:none;cursor:pointer;transition:filter .2s ease}
-.mm-muscle-region:hover{filter:drop-shadow(0 0 4px #00f5ff88)}
-.mm-muscle-region.selected{filter:drop-shadow(0 0 6px var(--cyan))}
+.mm-figure{width:100%;max-width:232px;margin:0 auto}
+.mm-figure svg{width:100%;height:auto;display:block;overflow:visible}
+.mm-body-base{fill:url(#bodyGrad);stroke:#22303f;stroke-width:1.4;stroke-linejoin:round}
+.mm-body-lines{pointer-events:none}
+.mm-muscle-region path.mm-muscle-shape{stroke:#0b1219;stroke-width:.7;stroke-opacity:.55;cursor:pointer;transition:fill .35s ease,fill-opacity .35s ease,filter .25s ease}
+.mm-muscle-region.static path.mm-muscle-shape{cursor:default}
+.mm-muscle-region:hover path.mm-muscle-shape{filter:brightness(1.25)}
+.mm-muscle-region.selected path.mm-muscle-shape{stroke:#00f5ff;stroke-width:1.6;stroke-opacity:1;filter:drop-shadow(0 0 5px var(--cyan))}
+.mm-heat-4 path.mm-muscle-shape{filter:drop-shadow(0 0 3px #ffb05788)}
+.mm-heat-5 path.mm-muscle-shape{filter:drop-shadow(0 0 5px #ff5a3688)}
+.mm-heat-6 path.mm-muscle-shape{filter:drop-shadow(0 0 7px #ff2200aa)}
 .flame-layer{pointer-events:none}
 .flame-path{transform-origin:center bottom;transform-box:fill-box}
-.flame-level-1 .flame-path{animation:flameFlicker 1.8s ease-in-out infinite, flameDance 2.3s ease-in-out infinite;filter:drop-shadow(0 0 3px #ffaa00)}
-.flame-level-2 .flame-path{animation:flameFlicker 1.4s ease-in-out infinite, flameDance 1.8s ease-in-out infinite;filter:drop-shadow(0 0 5px #ff8800) drop-shadow(0 0 10px #ff4400)}
-.flame-level-3 .flame-path{animation:flameFlicker 1.1s ease-in-out infinite, flameDance 1.5s ease-in-out infinite;filter:drop-shadow(0 0 7px #ff6600) drop-shadow(0 0 14px #ff3300)}
-.flame-level-4 .flame-path{animation:flameFlicker .9s ease-in-out infinite, flameDance 1.2s ease-in-out infinite;filter:drop-shadow(0 0 10px #ff4400) drop-shadow(0 0 20px #ff2200)}
-.flame-level-5 .flame-path{animation:flameFlicker .7s ease-in-out infinite, flameDance 1s ease-in-out infinite, intensePulse 1.5s ease-in-out infinite;filter:drop-shadow(0 0 12px #ff2200) drop-shadow(0 0 24px #ff1100)}
-.flame-ember{animation:emberFloat 2s ease-in-out infinite;pointer-events:none}
-.flame-level-3 .flame-ember,.flame-level-4 .flame-ember,.flame-level-5 .flame-ember{display:block}
-.flame-level-1 .flame-ember,.flame-level-2 .flame-ember{display:none}
+.flame-level-3 .flame-path{animation:flameFlicker 2s ease-in-out infinite,flameDance 2.4s ease-in-out infinite;filter:drop-shadow(0 0 2px #ffcc66)}
+.flame-level-4 .flame-path{animation:flameFlicker 1.5s ease-in-out infinite,flameDance 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 8px #ff5500)}
+.flame-level-5 .flame-path{animation:flameFlicker 1.1s ease-in-out infinite,flameDance 1.5s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff6600) drop-shadow(0 0 12px #ff3300)}
+.flame-level-6 .flame-path{animation:flameFlicker .8s ease-in-out infinite,flameDance 1.1s ease-in-out infinite,intensePulse 1.4s ease-in-out infinite;filter:drop-shadow(0 0 8px #ff3300) drop-shadow(0 0 18px #ff1100)}
+.flame-ember{display:none;animation:emberFloat 2s ease-in-out infinite;pointer-events:none}
+.flame-level-5 .flame-ember,.flame-level-6 .flame-ember{display:block}
 .flame-core{fill:url(#flameGradCore);opacity:.95}
 .flame-inner{fill:url(#flameGradInner);opacity:.85}
 .flame-outer{fill:url(#flameGradOuter);opacity:.65}
 .flame-glow{fill:url(#flameGradGlow);opacity:.4;filter:blur(2px)}
 .flame-ember{fill:#ffaa00;opacity:.7}
-@media(max-width:760px){.mm-spin-inner{min-height:540px}}
-.mm-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--muted)}
+@media(max-width:760px){.mm-spin-inner{min-height:540px}.mm-figure{max-width:210px}}
+.mm-legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:10px;color:var(--muted)}
 .mm-legend i{width:13px;height:10px;border-radius:3px;display:inline-block;border:1px solid #ffffff18;margin-right:4px;vertical-align:middle}
-.mm-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:10px;border:1px solid var(--line);background:#ffffff08;color:var(--muted)}
+.mm-scale{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:10px;font-size:9.5px;color:var(--muted)}
+.mm-scale i{flex:1;height:6px;border-radius:2px;display:block;border:1px solid #ffffff10}
+.mm-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:10px;border:1px solid var(--line);background:#ffffff08;color:var(--muted);white-space:nowrap}
 .mm-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
 .mm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:9px}
 .mm-kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
@@ -1797,173 +1802,189 @@ const MUSCLE_DEFS=[
   {id:'abductors',label:'Abductors',group:'lower',side:'front'},
 ];
 const MUSCLE_BY_ID=Object.fromEntries(MUSCLE_DEFS.map(function(m){return [m.id,m]}));
-const MUSCLE_HEAT_COLORS=['#f5f5dc','#ffe5b4','#ffd59f','#ffb857','ff8c42','#ff4d4c'];
-// Fire-themed heat: 0=cold/recovered, 1=warm, 2=orange, 3=bright orange-red, 4=deep orange, 5=hot red
-const MUSCLE_HEAT_NAMES=['recovered','warm','orange','red-hot','very hot','extreme'];
+const MUSCLE_HEAT_COLORS=['#bfe9ff','#7dd3fc','#5eead4','#fde047','#fb923c','#ef4444','#ff2d00'];
+// 7 heat stress levels from ice (0, recovered) to flaming (6, extreme).
+const MUSCLE_HEAT_NAMES=['ice','cold','cool','warm','hot','very hot','flaming'];
+const MUSCLE_HEAT_MAX=6;
 function muscleLabel(id){return (MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].label)||String(id||'')}
 function isoLocal(d){return localISODate(d||new Date())}
 function muscleUid(){return Date.now()+"-"+Math.random().toString(36).slice(2,8)}
 
-// Lifelike full-body anatomical figure with exaggerated muscles for clickability
+// Lifelike anatomical figure in a 240x620 viewBox. Front and back share a
+// proportioned body base; muscle groups are coloured by the 7 heat levels and
+// hot / flaming groups add animated flames. Every region maps to a canonical
+// MUSCLE_DEFS id so both sides of a muscle light and toggle together.
 function muscleSvg(side,opts){
   opts=opts||{};
   const sel=new Set(opts.selected||[]);
   const heat=opts.heat||{};
   const interactive=!!opts.interactive;
-  
-  // Flame gradient definitions
-  const defs=`
-    <defs>
-      <linearGradient id="flameGradCore" x1="50%" y1="100%" x2="50%" y2="0%">
-        <stop offset="0%" stop-color="#fff8e0"/><stop offset="40%" stop-color="#ffdd44"/><stop offset="100%" stop-color="#ff6600"/>
-      </linearGradient>
-      <linearGradient id="flameGradInner" x1="50%" y1="100%" x2="50%" y2="0%">
-        <stop offset="0%" stop-color="#ffaa00"/><stop offset="50%" stop-color="#ff7700"/><stop offset="100%" stop-color="#ff3300"/>
-      </linearGradient>
-      <linearGradient id="flameGradOuter" x1="50%" y1="100%" x2="50%" y2="0%">
-        <stop offset="0%" stop-color="#ff8800"/><stop offset="50%" stop-color="#ff4400"/><stop offset="100%" stop-color="#cc2200"/>
-      </linearGradient>
-      <radialGradient id="flameGradGlow" cx="50%" cy="60%" r="50%">
-        <stop offset="0%" stop-color="#ffaa00" stop-opacity=".5"/><stop offset="70%" stop-color="#ff4400" stop-opacity=".15"/><stop offset="100%" stop-color="#ff0000" stop-opacity="0"/>
-      </radialGradient>
-      <filter id="flameBlur" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      <filter id="muscleGlow" x="-30%" y="-30%" width="160%" height="160%">
-        <feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-    </defs>`;
+  const HEAT_MAX=MUSCLE_HEAT_MAX;
 
-  // Muscle region definitions for a lifelike full-body figure (viewBox 0 0 240 600)
-  // Each muscle has exaggerated, distinct shapes for easy clicking
+  const defs=`<defs>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a5068"/><stop offset="45%" stop-color="#26394c"/><stop offset="100%" stop-color="#15212d"/>
+    </linearGradient>
+    <linearGradient id="flameGradCore" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#fff8e0"/><stop offset="40%" stop-color="#ffdd44"/><stop offset="100%" stop-color="#ff6600"/>
+    </linearGradient>
+    <linearGradient id="flameGradInner" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#ffaa00"/><stop offset="50%" stop-color="#ff7700"/><stop offset="100%" stop-color="#ff3300"/>
+    </linearGradient>
+    <linearGradient id="flameGradOuter" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#ff8800"/><stop offset="50%" stop-color="#ff4400"/><stop offset="100%" stop-color="#cc2200"/>
+    </linearGradient>
+    <radialGradient id="flameGradGlow" cx="50%" cy="60%" r="50%">
+      <stop offset="0%" stop-color="#ffaa00" stop-opacity=".5"/><stop offset="70%" stop-color="#ff4400" stop-opacity=".15"/><stop offset="100%" stop-color="#ff0000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="muscleGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>`;
+
+  const HEAD_PATH='M120,16 C135,16 146,28 146,46 C146,56 144,64 140,72 C137,80 132,88 126,92 C122,95 118,95 114,92 C108,88 103,80 100,72 C96,64 94,56 94,46 C94,28 105,16 120,16 Z';
+  const NECK_PATH='M107,86 C107,96 104,106 96,112 L144,112 C136,106 133,96 133,86 Z';
+  const ARM_PATH='M78,130 C62,130 50,144 47,164 L39,214 C37,228 41,240 49,246 C59,243 67,231 70,216 L78,172 C82,154 86,136 78,130 Z M49,244 C39,250 34,264 33,280 L27,320 C25,334 29,350 37,358 C47,354 53,342 53,330 L59,284 C61,266 57,250 49,244 Z M37,356 C29,364 25,378 28,392 C31,402 41,406 46,398 C52,390 52,376 50,364 Z';
+  const BODY_PATH='M120,112 C142,108 168,116 180,132 C186,142 184,154 174,160 C162,170 154,192 150,222 C147,246 150,268 160,288 C165,300 164,318 162,340 C160,380 152,420 148,452 C146,468 150,484 152,500 C154,520 146,548 138,574 L142,590 C154,596 154,606 144,608 L131,608 C127,603 127,594 129,578 C130,556 124,534 128,508 C130,486 136,468 136,452 C136,432 128,400 122,368 L120,360 L118,368 C112,400 104,432 104,452 C104,468 110,486 112,508 C116,534 110,556 111,578 C113,594 113,603 109,608 L96,608 C86,606 86,596 98,590 L102,574 C94,548 86,520 88,500 C90,484 94,468 92,452 C88,420 80,380 78,340 C76,318 75,300 80,288 C90,268 93,246 90,222 C86,192 78,170 66,160 C56,154 54,142 60,132 C72,116 98,108 120,112 Z';
+
+  const contourFront='<g class="mm-body-lines" fill="none" stroke="#ffffff1f" stroke-width="1.1" stroke-linecap="round">'
+    +'<path d="M100,122 Q110,127 118,123"/><path d="M140,122 Q130,127 122,123"/>'
+    +'<path d="M120,132 L120,182"/><path d="M120,190 L120,252"/>'
+    +'<path d="M92,452 Q102,462 112,452"/><path d="M128,452 Q138,462 148,452"/>'
+    +'<circle cx="120" cy="243" r="1.4" fill="#ffffff26" stroke="none"/></g>';
+  const contourBack='<g class="mm-body-lines" fill="none" stroke="#ffffff1f" stroke-width="1.1" stroke-linecap="round">'
+    +'<path d="M120,124 L120,306"/><path d="M96,134 Q120,150 144,134"/>'
+    +'<path d="M92,340 Q110,334 118,346"/><path d="M148,340 Q130,334 122,346"/>'
+    +'<path d="M94,452 Q102,460 112,452"/><path d="M128,452 Q138,460 146,452"/></g>';
+
+  const bodyBase='<g class="mm-body">'
+    +'<path class="mm-body-base" d="'+HEAD_PATH+'"/>'
+    +'<ellipse class="mm-body-base" cx="94" cy="54" rx="4" ry="8"/>'
+    +'<ellipse class="mm-body-base" cx="146" cy="54" rx="4" ry="8"/>'
+    +'<path class="mm-body-base" d="'+NECK_PATH+'"/>'
+    +'<path class="mm-body-base" d="'+ARM_PATH+'"/>'
+    +'<g transform="translate(240,0) scale(-1,1)"><path class="mm-body-base" d="'+ARM_PATH+'"/></g>'
+    +'<path class="mm-body-base" d="'+BODY_PATH+'"/>'
+    +(side==='front'?contourFront:contourBack)
+    +'</g>';
+
   const regionsFront=[
-    {id:'head',label:'Head',group:'upper',path:'M120,30 C145,30 165,50 165,75 C165,100 145,120 120,120 C95,120 75,100 75,75 C75,50 95,30 120,30 Z',flame:{x:120,y:55,scale:.8,rot:0},clickable:false},
-    {id:'neck',label:'Neck',group:'upper',path:'M105,120 Q112,115 120,120 Q128,115 135,120 Q138,140 130,160 Q100,160 92,140 Z',flame:{x:120,y:135,scale:.7,rot:0}},
-    {id:'traps',label:'Traps',group:'upper',path:'M65,130 Q90,115 120,125 Q150,115 175,130 Q185,150 165,170 Q120,180 75,170 Q55,150 65,130 Z',flame:{x:120,y:145,scale:1,rot:0}},
-    {id:'shoulders',label:'Shoulders',group:'upper',path:'M40,150 Q65,135 95,145 Q120,140 145,145 Q175,135 200,150 Q195,170 165,180 Q120,185 75,180 Q45,170 40,150 Z',flame:{x:120,y:155,scale:1.2,rot:0}},
-    {id:'front_delts',label:'Front Delts',group:'upper',path:'M85,150 Q95,145 105,155 Q110,170 100,185 Q80,180 75,165 Z',flame:{x:95,y:165,scale:.7,rot:0}},
-    {id:'front_delts_r',label:'Front Delts',group:'upper',path:'M155,150 Q145,145 135,155 Q130,170 140,185 Q160,180 165,165 Z',flame:{x:145,y:165,scale:.7,rot:0}},
-    {id:'chest',label:'Chest',group:'upper',path:'M75,170 Q95,160 120,168 Q145,160 165,170 Q168,205 145,225 Q120,235 95,225 Q72,205 75,170 Z',flame:{x:120,y:195,scale:1.1,rot:0}},
-    {id:'lats',label:'Lats',group:'upper',path:'M60,180 Q75,170 95,180 Q100,220 85,280 Q60,260 50,220 Z',flame:{x:75,y:220,scale:.9,rot:0}},
-    {id:'lats_r',label:'Lats',group:'upper',path:'M180,180 Q165,170 145,180 Q140,220 155,280 Q180,260 190,220 Z',flame:{x:165,y:220,scale:.9,rot:0}},
-    {id:'biceps',label:'Biceps',group:'upper',path:'M55,190 Q65,185 75,205 Q70,245 60,265 Q50,260 50,225 Z',flame:{x:65,y:220,scale:.7,rot:0}},
-    {id:'biceps_r',label:'Biceps',group:'upper',path:'M185,190 Q175,185 165,205 Q170,245 180,265 Q190,260 190,225 Z',flame:{x:175,y:220,scale:.7,rot:0}},
-    {id:'triceps',label:'Triceps',group:'upper',path:'M48,190 Q40,210 45,250 Q55,260 60,245 Q55,210 58,195 Z',flame:{x:52,y:225,scale:.7,rot:0}},
-    {id:'triceps_r',label:'Triceps',group:'upper',path:'M192,190 Q200,210 195,250 Q185,260 180,245 Q185,210 182,195 Z',flame:{x:188,y:225,scale:.7,rot:0}},
-    {id:'forearms',label:'Forearms',group:'upper',path:'M50,265 Q55,260 62,290 Q60,330 52,345 Q44,340 42,310 Z',flame:{x:55,y:300,scale:.6,rot:0}},
-    {id:'forearms_r',label:'Forearms',group:'upper',path:'M190,265 Q185,260 178,290 Q180,330 188,345 Q196,340 198,310 Z',flame:{x:185,y:300,scale:.6,rot:0}},
-    {id:'abs',label:'Abs',group:'upper',path:'M95,225 Q105,220 120,225 Q135,220 145,225 Q142,285 120,305 Q98,285 95,225 Z',flame:{x:120,y:260,scale:.9,rot:0}},
-    {id:'obliques',label:'Obliques',group:'upper',path:'M75,225 Q85,220 95,230 Q90,275 80,285 Z',flame:{x:85,y:250,scale:.6,rot:0}},
-    {id:'obliques_r',label:'Obliques',group:'upper',path:'M165,225 Q155,220 145,230 Q150,275 160,285 Z',flame:{x:155,y:250,scale:.6,rot:0}},
-    {id:'adductors',label:'Adductors',group:'lower',path:'M105,305 Q110,300 115,305 Q112,355 105,375 Q98,360 95,325 Z',flame:{x:110,y:335,scale:.7,rot:0}},
-    {id:'adductors_r',label:'Adductors',group:'lower',path:'M135,305 Q130,300 125,305 Q128,355 135,375 Q142,360 145,325 Z',flame:{x:130,y:335,scale:.7,rot:0}},
-    {id:'quads',label:'Quads',group:'lower',path:'M75,305 Q90,295 120,305 Q150,295 165,305 Q168,385 145,425 Q120,435 95,425 Q72,385 75,305 Z',flame:{x:120,y:355,scale:1.2,rot:0}},
-    {id:'abductors',label:'Abductors',group:'lower',path:'M55,305 Q65,295 75,310 Q72,365 62,385 Z',flame:{x:65,y:340,scale:.6,rot:0}},
-    {id:'abductors_r',label:'Abductors',group:'lower',path:'M185,305 Q175,295 165,310 Q168,365 178,385 Z',flame:{x:175,y:340,scale:.6,rot:0}},
-    {id:'calves',label:'Calves',group:'lower',path:'M85,425 Q95,415 110,425 Q108,490 95,520 Q85,515 82,485 Z',flame:{x:100,y:465,scale:.8,rot:0}},
-    {id:'calves_r',label:'Calves',group:'lower',path:'M155,425 Q145,415 130,425 Q132,490 145,520 Q155,515 158,485 Z',flame:{x:140,y:465,scale:.8,rot:0}},
+    {id:'neck',key:'neck',paths:['M108,90 C112,96 128,96 132,90 L132,110 L108,110 Z'],flame:{x:120,y:102,scale:.5}},
+    {id:'head',key:'head',clickable:false,paths:['M120,26 C133,26 142,36 142,50 C142,62 136,76 126,86 C124,88 116,88 114,86 C104,76 98,62 98,50 C98,36 107,26 120,26 Z'],flame:{x:120,y:46,scale:.5}},
+    {id:'traps',key:'traps_l',paths:['M98,114 C90,118 80,124 70,130 C80,136 94,134 106,128 Z'],flame:{x:90,y:126,scale:.6}},
+    {id:'traps',key:'traps_r',paths:['M142,114 C150,118 160,124 170,130 C160,136 146,134 134,128 Z'],flame:{x:150,y:126,scale:.6}},
+    {id:'front_delts',key:'front_delts_l',paths:['M84,130 C74,132 62,140 58,152 C64,160 76,162 84,156 C88,148 88,138 84,130 Z'],flame:{x:70,y:146,scale:.7}},
+    {id:'front_delts',key:'front_delts_r',paths:['M156,130 C166,132 178,140 182,152 C176,160 164,162 156,156 C152,148 152,138 156,130 Z'],flame:{x:170,y:146,scale:.7}},
+    {id:'side_delts',key:'side_delts_l',paths:['M57,154 C53,164 54,174 59,181 C65,177 68,169 67,161 Z'],flame:{x:60,y:168,scale:.5}},
+    {id:'side_delts',key:'side_delts_r',paths:['M183,154 C187,164 186,174 181,181 C175,177 172,169 173,161 Z'],flame:{x:180,y:168,scale:.5}},
+    {id:'chest',key:'chest_l',paths:['M86,150 C96,142 110,142 117,148 C119,158 117,170 112,179 C102,183 90,178 84,168 C82,160 82,154 86,150 Z'],flame:{x:100,y:162,scale:.95}},
+    {id:'chest',key:'chest_r',paths:['M154,150 C144,142 130,142 123,148 C121,158 123,170 128,179 C138,183 150,178 156,168 C158,160 158,154 154,150 Z'],flame:{x:140,y:162,scale:.95}},
+    {id:'abs',key:'abs',paths:[
+      'M104,190 L116,188 L116,202 L104,204 Z','M124,188 L136,190 L136,204 L124,202 Z',
+      'M104,208 L116,206 L116,220 L104,222 Z','M124,206 L136,208 L136,222 L124,220 Z',
+      'M104,226 L116,224 L116,242 L104,244 Z','M124,224 L136,226 L136,244 L124,242 Z'
+    ],flame:{x:120,y:214,scale:.9}},
+    {id:'obliques',key:'obliques_l',paths:['M88,196 C94,194 99,198 101,206 L100,246 C94,250 88,245 86,234 C84,220 84,206 88,196 Z'],flame:{x:92,y:220,scale:.6}},
+    {id:'obliques',key:'obliques_r',paths:['M152,196 C146,194 141,198 139,206 L140,246 C146,250 152,245 154,234 C156,220 156,206 152,196 Z'],flame:{x:148,y:220,scale:.6}},
+    {id:'biceps',key:'biceps_l',paths:['M62,164 C55,176 51,196 49,216 C47,225 49,232 53,236 C61,232 66,222 68,210 L74,176 C74,168 70,164 62,164 Z'],flame:{x:59,y:202,scale:.65}},
+    {id:'biceps',key:'biceps_r',paths:['M178,164 C185,176 189,196 191,216 C193,225 191,232 187,236 C179,232 174,222 172,210 L166,176 C166,168 170,164 178,164 Z'],flame:{x:181,y:202,scale:.65}},
+    {id:'forearms',key:'forearms_l',paths:['M46,246 C39,258 36,272 35,288 L31,330 C31,339 34,345 38,347 C45,341 48,331 48,320 L55,276 C57,260 53,249 46,246 Z'],flame:{x:42,y:298,scale:.55}},
+    {id:'forearms',key:'forearms_r',paths:['M194,246 C201,258 204,272 205,288 L209,330 C209,339 206,345 202,347 C195,341 192,331 192,320 L185,276 C183,260 187,249 194,246 Z'],flame:{x:198,y:298,scale:.55}},
+    {id:'abductors',key:'abductors_l',paths:['M79,296 C85,290 91,294 91,304 C89,336 87,360 85,382 C80,372 76,346 76,320 C76,308 77,300 79,296 Z'],flame:{x:83,y:332,scale:.55}},
+    {id:'abductors',key:'abductors_r',paths:['M161,296 C155,290 149,294 149,304 C151,336 153,360 155,382 C160,372 164,346 164,320 C164,308 163,300 161,296 Z'],flame:{x:157,y:332,scale:.55}},
+    {id:'quads',key:'quads_l',paths:['M94,304 C105,297 116,300 119,310 L117,372 C115,404 109,434 102,450 C94,444 88,428 86,408 C82,376 84,336 94,304 Z'],flame:{x:102,y:376,scale:1.1}},
+    {id:'quads',key:'quads_r',paths:['M146,304 C135,297 124,300 121,310 L123,372 C125,404 131,434 138,450 C146,444 152,428 154,408 C158,376 156,336 146,304 Z'],flame:{x:138,y:376,scale:1.1}},
+    {id:'adductors',key:'adductors_l',paths:['M114,314 C118,312 119,318 119,326 L117,372 C115,392 111,410 108,420 C104,410 103,388 105,360 C107,340 110,322 114,314 Z'],flame:{x:112,y:364,scale:.55}},
+    {id:'adductors',key:'adductors_r',paths:['M126,314 C122,312 121,318 121,326 L123,372 C125,392 129,410 132,420 C136,410 137,388 135,360 C133,340 130,322 126,314 Z'],flame:{x:128,y:364,scale:.55}},
+    {id:'calves',key:'calves_l',paths:['M98,472 C104,466 112,469 114,478 L112,534 C110,548 106,558 102,564 C98,554 94,536 94,512 C94,494 96,480 98,472 Z'],flame:{x:103,y:512,scale:.65}},
+    {id:'calves',key:'calves_r',paths:['M142,472 C136,466 128,469 126,478 L128,534 C130,548 134,558 138,564 C142,554 146,536 146,512 C146,494 144,480 142,472 Z'],flame:{x:137,y:512,scale:.65}}
   ];
-  
+
   const regionsBack=[
-    {id:'head',label:'Head',group:'upper',path:'M120,30 C145,30 165,50 165,75 C165,100 145,120 120,120 C95,120 75,100 75,75 C75,50 95,30 120,30 Z',flame:{x:120,y:55,scale:.8,rot:0},clickable:false},
-    {id:'neck',label:'Neck',group:'upper',path:'M105,120 Q112,115 120,120 Q128,115 135,120 Q138,140 130,160 Q100,160 92,140 Z',flame:{x:120,y:135,scale:.7,rot:0}},
-    {id:'traps',label:'Traps',group:'upper',path:'M60,130 Q90,110 120,120 Q150,110 180,130 Q190,155 165,175 Q120,190 75,175 Q50,155 60,130 Z',flame:{x:120,y:150,scale:1.1,rot:0}},
-    {id:'shoulders',label:'Shoulders',group:'upper',path:'M35,155 Q65,140 95,150 Q120,145 145,150 Q175,140 205,155 Q200,185 165,195 Q120,200 75,195 Q40,185 35,155 Z',flame:{x:120,y:165,scale:1.2,rot:0}},
-    {id:'rear_delts',label:'Rear Delts',group:'upper',path:'M75,160 Q90,150 110,160 Q115,185 100,205 Q80,195 70,175 Z',flame:{x:90,y:175,scale:.7,rot:0}},
-    {id:'rear_delts_r',label:'Rear Delts',group:'upper',path:'M165,160 Q150,150 130,160 Q125,185 140,205 Q160,195 170,175 Z',flame:{x:150,y:175,scale:.7,rot:0}},
-    {id:'lats',label:'Lats',group:'upper',path:'M55,170 Q80,155 110,175 Q105,250 75,300 Q55,270 45,220 Z',flame:{x:75,y:220,scale:1,rot:0}},
-    {id:'lats_r',label:'Lats',group:'upper',path:'M185,170 Q160,155 130,175 Q135,250 165,300 Q185,270 195,220 Z',flame:{x:165,y:220,scale:1,rot:0}},
-    {id:'triceps',label:'Triceps',group:'upper',path:'M50,195 Q40,220 48,260 Q58,270 62,255 Q55,225 55,200 Z',flame:{x:55,y:230,scale:.7,rot:0}},
-    {id:'triceps_r',label:'Triceps',group:'upper',path:'M190,195 Q200,220 192,260 Q182,270 178,255 Q185,225 185,200 Z',flame:{x:185,y:230,scale:.7,rot:0}},
-    {id:'forearms',label:'Forearms',group:'upper',path:'M48,265 Q40,280 45,320 Q50,345 58,335 Q55,300 55,275 Z',flame:{x:52,y:300,scale:.6,rot:0}},
-    {id:'forearms_r',label:'Forearms',group:'upper',path:'M192,265 Q200,280 195,320 Q190,345 182,335 Q185,300 185,275 Z',flame:{x:188,y:300,scale:.6,rot:0}},
-    {id:'lower_back',label:'Lower Back',group:'upper',path:'M90,260 Q105,250 120,255 Q135,250 150,260 Q148,310 120,320 Q92,310 90,260 Z',flame:{x:120,y:285,scale:.8,rot:0}},
-    {id:'glutes',label:'Glutes',group:'lower',path:'M70,285 Q95,270 120,285 Q145,270 170,285 Q168,340 140,365 Q120,375 100,365 Q72,340 70,285 Z',flame:{x:120,y:320,scale:1,rot:0}},
-    {id:'hamstrings',label:'Hamstrings',group:'lower',path:'M75,300 Q95,290 120,305 Q145,290 165,300 Q168,380 145,420 Q120,430 95,420 Q72,380 75,300 Z',flame:{x:120,y:350,scale:1.1,rot:0}},
-    {id:'calves',label:'Calves',group:'lower',path:'M85,420 Q95,410 110,420 Q108,485 95,515 Q85,510 82,480 Z',flame:{x:100,y:460,scale:.8,rot:0}},
-    {id:'calves_r',label:'Calves',group:'lower',path:'M155,420 Q145,410 130,420 Q132,485 145,515 Q155,510 158,480 Z',flame:{x:140,y:460,scale:.8,rot:0}},
+    {id:'neck',key:'neck',paths:['M108,90 C112,96 128,96 132,90 L132,110 L108,110 Z'],flame:{x:120,y:102,scale:.5}},
+    {id:'head',key:'head',clickable:false,paths:['M120,24 C133,24 142,35 142,50 C142,63 135,78 126,88 C124,90 116,90 114,88 C105,78 98,63 98,50 C98,35 107,24 120,24 Z'],flame:{x:120,y:46,scale:.5}},
+    {id:'traps',key:'traps',paths:['M98,116 C106,112 134,112 142,116 L162,138 C152,152 138,160 120,162 C102,160 88,152 78,138 Z'],flame:{x:120,y:138,scale:1.0}},
+    {id:'rear_delts',key:'rear_delts_l',paths:['M84,130 C72,134 60,144 57,156 C65,164 77,162 83,154 C86,146 86,138 84,130 Z'],flame:{x:69,y:146,scale:.65}},
+    {id:'rear_delts',key:'rear_delts_r',paths:['M156,130 C168,134 180,144 183,156 C175,164 163,162 157,154 C154,146 154,138 156,130 Z'],flame:{x:171,y:146,scale:.65}},
+    {id:'lats',key:'lats_l',paths:['M82,160 C94,156 106,164 109,182 C109,206 105,234 93,256 C85,246 78,220 76,196 C76,178 78,166 82,160 Z'],flame:{x:93,y:206,scale:.95}},
+    {id:'lats',key:'lats_r',paths:['M158,160 C146,156 134,164 131,182 C131,206 135,234 147,256 C155,246 162,220 164,196 C164,178 162,166 158,160 Z'],flame:{x:147,y:206,scale:.95}},
+    {id:'triceps',key:'triceps_l',paths:['M62,160 C55,174 51,196 49,222 C49,232 53,238 57,237 C65,229 69,212 71,196 L75,172 C73,164 68,160 62,160 Z'],flame:{x:60,y:198,scale:.6}},
+    {id:'triceps',key:'triceps_r',paths:['M178,160 C185,174 189,196 191,222 C191,232 187,238 183,237 C175,229 171,212 169,196 L165,172 C167,164 172,160 178,160 Z'],flame:{x:180,y:198,scale:.6}},
+    {id:'forearms',key:'forearms_l',paths:['M46,246 C39,258 36,272 35,288 L31,330 C31,339 34,345 38,347 C45,341 48,331 48,320 L55,276 C57,260 53,249 46,246 Z'],flame:{x:42,y:298,scale:.55}},
+    {id:'forearms',key:'forearms_r',paths:['M194,246 C201,258 204,272 205,288 L209,330 C209,339 206,345 202,347 C195,341 192,331 192,320 L185,276 C183,260 187,249 194,246 Z'],flame:{x:198,y:298,scale:.55}},
+    {id:'lower_back',key:'lower_back',paths:['M102,238 C110,234 130,234 138,238 L136,282 C128,292 112,292 104,282 Z'],flame:{x:120,y:262,scale:.8}},
+    {id:'glutes',key:'glutes_l',paths:['M86,288 C96,282 112,285 118,293 C118,316 112,336 101,343 C91,340 83,322 81,306 C81,298 83,292 86,288 Z'],flame:{x:99,y:314,scale:.95}},
+    {id:'glutes',key:'glutes_r',paths:['M154,288 C144,282 128,285 122,293 C122,316 128,336 139,343 C149,340 157,322 159,306 C159,298 157,292 154,288 Z'],flame:{x:141,y:314,scale:.95}},
+    {id:'hamstrings',key:'hamstrings_l',paths:['M92,320 C102,308 114,314 117,324 L115,388 C113,414 109,436 102,450 C94,444 88,420 86,396 C84,370 86,340 92,320 Z'],flame:{x:101,y:382,scale:1.0}},
+    {id:'hamstrings',key:'hamstrings_r',paths:['M148,320 C138,308 126,314 123,324 L125,388 C127,414 131,436 138,450 C146,444 152,420 154,396 C156,370 154,340 148,320 Z'],flame:{x:139,y:382,scale:1.0}},
+    {id:'calves',key:'calves_l',paths:['M98,468 C105,462 114,466 116,477 C116,500 112,530 104,552 C98,550 92,536 90,516 C88,496 92,478 98,468 Z'],flame:{x:102,y:508,scale:.75}},
+    {id:'calves',key:'calves_r',paths:['M142,468 C135,462 126,466 124,477 C124,500 128,530 136,552 C142,550 148,536 150,516 C152,496 148,478 142,468 Z'],flame:{x:138,y:508,scale:.75}}
   ];
 
   const regions=side==='front'?regionsFront:regionsBack;
 
-  // Build body silhouette - full body outline
-  let silhouette=side==='front'?`
-    <path class="mm-body-silhouette" d="M50,30 Q60,20 90,25 Q120,18 150,25 Q180,20 190,30 Q195,50 188,75 Q180,100 155,125 Q120,140 85,125 Q60,100 52,75 Q45,50 50,30 Z"/>
-    <path class="mm-body-silhouette" d="M55,125 Q65,140 85,155 Q120,150 155,155 Q175,140 185,125 Q182,180 155,210 Q120,220 85,210 Q58,180 55,125 Z"/>
-    <path class="mm-body-silhouette" d="M65,210 Q75,230 100,250 Q120,245 140,250 Q165,230 175,210 Q172,280 145,320 Q120,330 95,320 Q68,280 65,210 Z"/>
-    <path class="mm-body-silhouette" d="M75,320 Q85,350 110,375 Q120,372 130,375 Q155,350 165,320 Q162,400 135,450 Q120,458 105,450 Q78,400 75,320 Z"/>
-    <path class="mm-body-silhouette" d="M85,450 Q95,480 115,515 Q120,518 125,515 Q145,480 155,450 Q152,520 125,560 Q120,565 115,560 Q88,520 85,450 Z"/>
-  `:`
-    <path class="mm-body-silhouette" d="M50,30 Q60,20 90,25 Q120,18 150,25 Q180,20 190,30 Q195,50 188,75 Q180,100 155,125 Q120,140 85,125 Q60,100 52,75 Q45,50 50,30 Z"/>
-    <path class="mm-body-silhouette" d="M55,125 Q65,140 85,155 Q120,150 155,155 Q175,140 185,125 Q182,180 155,210 Q120,220 85,210 Q58,180 55,125 Z"/>
-    <path class="mm-body-silhouette" d="M65,210 Q75,230 100,250 Q120,245 140,250 Q165,230 175,210 Q172,280 145,320 Q120,330 95,320 Q68,280 65,210 Z"/>
-    <path class="mm-body-silhouette" d="M75,320 Q85,350 110,375 Q120,372 130,375 Q155,350 165,320 Q162,400 135,450 Q120,458 105,450 Q78,400 75,320 Z"/>
-    <path class="mm-body-silhouette" d="M85,450 Q95,480 115,515 Q120,518 125,515 Q145,480 155,450 Q152,520 125,560 Q120,565 115,560 Q88,520 85,450 Z"/>
-  `;
-
-  // Build muscle regions with flames
   let muscleParts='';
   regions.forEach(function(r){
-    const h=Math.max(0,Math.min(5,Math.round(heat[r.id]||0)));
+    const h=Math.max(0,Math.min(HEAT_MAX,Math.round(Number(heat[r.id])||0)));
+    const col=MUSCLE_HEAT_COLORS[h];
+    const fillOp=h===0?0.16:Math.min(0.92,0.42+h*0.075);
     const on=sel.has(r.id);
-    const clickable=r.clickable!==false;
-    const cls='mm-muscle-region'+(interactive&&clickable?'':' static')+(on?' selected':'');
+    const clickable=(r.clickable!==false)&&!!MUSCLE_BY_ID[r.id];
+    const cls='mm-muscle-region mm-heat-'+h+(interactive&&clickable?'':' static')+(on?' selected':'');
     const click=(interactive&&clickable)?' onclick="toggleLiftMuscle(\''+r.id+'\')"':'';
-    const title=escapeHtml(muscleLabel(r.id))+(h?' (load '+h+'/5)':'')+(on?' - selected':'');
-    
-    // Flame SVG for this muscle based on heat level
+    const title=escapeHtml(muscleLabel(r.id))+' - '+MUSCLE_HEAT_NAMES[h]+' ('+h+'/'+HEAT_MAX+')'+(on?' - selected':'');
+    let shapes='';
+    (r.paths||[r.d]).forEach(function(d){
+      shapes+='<path class="mm-muscle-shape" d="'+d+'" fill="'+col+'" fill-opacity="'+fillOp.toFixed(2)+'"/>';
+    });
     let flames='';
-    if(h>0){
+    if(h>=3){
       const f=r.flame||{x:120,y:300,scale:1,rot:0};
       const s=f.scale||1;
       const rot=f.rot||0;
-      const flamePaths=generateFlamePaths(h, f.x, f.y, s, rot);
-      flames=`<g class="flame-layer flame-level-${h}" transform="translate(${f.x},${f.y}) rotate(${rot}) scale(${s})">${flamePaths}</g>`;
+      const flamePaths=generateFlamePaths(h,f.x,f.y,s,rot);
+      flames='<g class="flame-layer flame-level-'+h+'" transform="translate('+f.x+','+f.y+') rotate('+rot+') scale('+s+')">'+flamePaths+'</g>';
     }
-    
-    muscleParts+=`<g${click} class="${cls}" data-muscle="${r.id}" data-heat="${h}" aria-label="${title}"><path d="${r.path}"/><title>${title}</title>${flames}</g>`;
+    muscleParts+='<g'+click+' class="'+cls+'" data-muscle="'+r.id+'" data-region="'+r.key+'" data-heat="'+h+'" aria-label="'+title+'">'+shapes+'<title>'+title+'</title>'+flames+'</g>';
   });
 
-  return '<svg viewBox="0 0 240 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+side+' muscle map">'+defs+silhouette+muscleParts+'</svg>';
+  return '<svg viewBox="0 0 240 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+side+' heat stress body map">'+defs+bodyBase+muscleParts+'</svg>';
 }
 
-function generateFlamePaths(level, cx, cy, scale, rot){
-  // Generate layered flame paths based on intensity level
+// Deterministic flame cluster drawn around local (0,0); the caller places and
+// scales it. level 3 = warm wisp, 4 = hot, 5 = very hot, 6 = flaming.
+function generateFlamePaths(level,cx,cy,scale,rot){
   const paths=[];
-  const baseH=level===1?18:level===2?26:level===3?34:level===4?42:50;
-  const baseW=level===1?10:level===2?14:level===3?18:level===4?22:28;
-  const layers=level===1?2:level===2?3:level===3?4:level===4?5:6;
-  
+  level=Math.max(3,Math.min(MUSCLE_HEAT_MAX,Math.round(Number(level)||3)));
+  const baseH=level===3?13:level===4?21:level===5?31:44;
+  const baseW=level===3?8:level===4?12:level===5?16:22;
+  const layers=level===3?2:level===4?3:level===5?4:5;
+  let seed=Math.abs(Math.round((Number(cx||0)*31+Number(cy||0)*17+level*13)*1000))%9973+7;
+  function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  const classes=['flame-outer','flame-inner','flame-core','flame-glow','flame-core'];
   for(let i=0;i<layers;i++){
-    const factor=1-i/layers*0.5;
+    const factor=1-i/layers*0.45;
     const h=baseH*factor;
     const w=baseW*factor;
-    const classes=['flame-outer','flame-inner','flame-core','flame-glow'];
     const cls=classes[Math.min(i,classes.length-1)];
-    
-    // Create flame path with organic curves
-    const cp1x=cx + (Math.random()-.5)*w*0.3;
-    const cp1y=cy - h*0.3;
-    const cp2x=cx + (Math.random()-.5)*w*0.5;
-    const cp2y=cy - h*0.7;
-    const tipx=cx + (Math.random()-.5)*w*0.2;
-    const tipy=cy - h;
-    
-    const d=`M${cx-w/2},${cy} Q${cp1x},${cp1y} ${tipx},${tipy} Q${cp2x},${cp2y} ${cx+w/2},${cy} Z`;
-    paths.push(`<path class="flame-path ${cls}" d="${d}"/>`);
+    const baseY=-(i*baseH*0.05);
+    const j=(rnd()-.5)*w*0.5;
+    const d='M'+(-w/2).toFixed(1)+','+baseY.toFixed(1)
+      +' C'+(-w*0.55+j*0.4).toFixed(1)+','+(-h*0.35).toFixed(1)+' '+(j*0.4).toFixed(1)+','+(-h*0.55).toFixed(1)+' '+(j*1.25).toFixed(1)+','+(-h).toFixed(1)
+      +' C'+(w*0.18+j*0.6).toFixed(1)+','+(-h*0.7).toFixed(1)+' '+(w*0.45+j*0.2).toFixed(1)+','+(-h*0.35).toFixed(1)+' '+(w/2).toFixed(1)+','+baseY.toFixed(1)+' Z';
+    paths.push('<path class="flame-path '+cls+'" d="'+d+'"/>');
   }
-  
-  // Add ember particles for higher levels
-  if(level>=3){
-    for(let i=0;i<level;i++){
-      const ex=cx + (Math.random()-.5)*baseW*1.2;
-      const ey=cy - baseH*(0.3+Math.random()*0.7);
-      const sz=1.5+Math.random()*2;
-      const delay=Math.random()*2;
-      paths.push(`<circle class="flame-ember" cx="${ex}" cy="${ey}" r="${sz}" style="animation-delay:${delay}s"/>`);
+  if(level>=5){
+    const count=level===5?4:7;
+    for(let i=0;i<count;i++){
+      const ex=(rnd()-.5)*baseW*1.3;
+      const ey=-baseH*(0.3+rnd()*0.75);
+      const sz=(1.3+rnd()*2).toFixed(1);
+      const delay=(rnd()*2).toFixed(2);
+      const dur=(1.2+rnd()*1.2).toFixed(2);
+      paths.push('<circle class="flame-ember" cx="'+ex.toFixed(1)+'" cy="'+ey.toFixed(1)+'" r="'+sz+'" style="animation-delay:'+delay+'s;animation-duration:'+dur+'s"/>');
     }
   }
-  
   return paths.join('');
 }
 
@@ -2216,7 +2237,14 @@ function computeMuscleHeatMap(now){
   now=now||new Date();
   const heatBy={},meta={};
   MUSCLE_DEFS.forEach(function(m){heatBy[m.id]=0;meta[m.id]={sources:[],recoveryHoursRemaining:0}});
+  function addLoad(m,amt,src,recHrs){
+    if(!MUSCLE_BY_ID[m]||!(amt>0))return;
+    heatBy[m]=(heatBy[m]||0)+amt;
+    meta[m].sources.push(src);
+    meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining||0,recHrs||0);
+  }
 
+  // Lifts: sets + effort/RPE scale the load; it fades over the recovery window.
   LIFTS.forEach(function(s){
     if(!s||!s.date)return;
     const dt=new Date(String(s.date)+'T12:00:00');
@@ -2242,12 +2270,12 @@ function computeMuscleHeatMap(now){
       const decay=Math.max(0,Math.min(1,remainHrs/baseRec));
       const contrib=amt*decay;
       if(contrib<=0.02)return;
-      heatBy[m]+=contrib;
-      meta[m].sources.push({kind:'lift',date:s.date,amount:+contrib.toFixed(2),effort:effort});
-      meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining,remainHrs*(contrib/Math.max(0.1,amt)));
+      addLoad(m,contrib,{kind:'lift',date:s.date,amount:+contrib.toFixed(2),effort:effort,sets:sets},remainHrs*(contrib/Math.max(0.1,amt)));
     });
   });
 
+  // Runs: distance + effort drive lower-body and core load. Recorded heat
+  // (weather temperature / feels-like) raises the load and extends recovery.
   RUNS.forEach(function(r){
     if(!r||!r.date)return;
     const dt=new Date(String(r.date)+'T12:00:00');
@@ -2257,19 +2285,26 @@ function computeMuscleHeatMap(now){
     const dist=Number(r.distance)||0;
     if(dist<=0)return;
     const eff=runEffort(r);
-    const baseRec=recoveryHoursForEffort(eff)+Math.min(24,dist*1.5);
+    const ctx=contextFor(r)||{};
+    const weather=ctx.weather||{};
+    const rawTemp=(ctx.tempF!=null?Number(ctx.tempF):(weather.tempF!=null?Number(weather.tempF):null));
+    const rawFeels=(weather.feelsF!=null?Number(weather.feelsF):rawTemp);
+    const feels=isFinite(rawFeels)?rawFeels:(isFinite(rawTemp)?rawTemp:null);
+    const heatLoad=(feels!=null&&feels>60)?Math.min(1,(feels-60)/35):0;
+    const heatFactor=1+0.55*heatLoad;
+    const baseRec=(recoveryHoursForEffort(eff)+Math.min(24,dist*1.5))*(1+0.25*heatLoad);
     const remainHrs=Math.max(0,baseRec-ageHrs);
     const decay=Math.max(0,Math.min(1,remainHrs/baseRec));
     if(decay<=0)return;
-    const base=Math.min(3.2,0.7+dist*0.18)*effortFactor(eff);
-    [['quads',1],['hamstrings',0.9],['calves',1],['calves_r',1],['glutes',0.8],['adductors',0.5],['adductors_r',0.5],['abductors',0.4],['abductors_r',0.4]].forEach(function(t){
+    const base=Math.min(3.2,0.6+dist*0.18)*effortFactor(eff)*heatFactor;
+    [['quads',1],['hamstrings',0.9],['calves',1],['glutes',0.8],['adductors',0.55],['abductors',0.45],['lower_back',0.4],['abs',0.35],['obliques',0.25]].forEach(function(t){
       const m=t[0],contrib=base*t[1]*decay;
-      heatBy[m]+=contrib;
-      meta[m].sources.push({kind:'run',date:String(r.date),amount:+contrib.toFixed(2),effort:eff});
-      meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining,remainHrs*0.7);
+      if(contrib<=0.02)return;
+      addLoad(m,contrib,{kind:'run',date:String(r.date),amount:+contrib.toFixed(2),effort:eff,tempF:rawTemp!=null&&isFinite(rawTemp)?Math.round(rawTemp):null,heatLoad:+heatLoad.toFixed(2)},remainHrs*(0.5+0.25*heatLoad));
     });
   });
 
+  // Injuries hold their maximum heat until the estimated recovery date.
   injuryLog.forEach(function(inj){
     const rem=injuryRemaining(inj,now);
     if(rem<=0)return;
@@ -2285,11 +2320,12 @@ function computeMuscleHeatMap(now){
     });
   });
 
+  // 7 heat levels: 0 ice (recovered), 1 cold, 2 cool, 3 warm, 4 hot, 5 very hot, 6 flaming.
   const heatLevel={};
   Object.keys(heatBy).forEach(function(k){
     const v=heatBy[k];
     let lvl=0;
-    if(v>4.5)lvl=5;else if(v>3.2)lvl=4;else if(v>2)lvl=3;else if(v>1)lvl=2;else if(v>0.25)lvl=1;
+    if(v>4.6)lvl=6;else if(v>3.4)lvl=5;else if(v>2.5)lvl=4;else if(v>1.7)lvl=3;else if(v>0.9)lvl=2;else if(v>0.25)lvl=1;
     heatLevel[k]=lvl;
   });
   return {heatByMuscle:heatLevel,raw:heatBy,meta:meta};
@@ -2322,27 +2358,40 @@ function renderMuscleHeatMapUI(){
   renderMuscleFigure('muscleFrontHome','front',{heat:heat,interactive:false});
   renderMuscleFigure('muscleBackHome','back',{heat:heat,interactive:false});
   const items=MUSCLE_DEFS.map(function(m){
-    return {id:m.id,label:m.label,group:m.group,lvl:heat[m.id]||0,raw:model.raw[m.id]||0,recHrs:Math.round(model.meta[m.id].recoveryHoursRemaining||0)};
+    return {id:m.id,label:m.label,group:m.group,lvl:heat[m.id]||0,raw:model.raw[m.id]||0,recHrs:Math.round(model.meta[m.id].recoveryHoursRemaining||0),sources:model.meta[m.id].sources||[]};
   }).sort(function(a,b){return b.raw-a.raw||b.lvl-a.lvl});
   const hot=items.filter(function(x){return x.lvl>0});
   const summary=document.getElementById('muscleHeatSummary');
   const adv=document.getElementById('muscleHeatAdvanced');
   const title=document.getElementById('heatDetailTitle');
   const sub=document.getElementById('heatDetailSub');
-  if(title)title.textContent=heatViewMode==='advanced'?'Current load (advanced)':'Current load (simple)';
+  if(title)title.textContent=heatViewMode==='advanced'?'Current heat stress (advanced)':'Current heat stress';
   if(sub)sub.textContent=heatViewMode==='advanced'
-    ?'Per-muscle load score (0-5), estimated recovery time remaining, and source. Auto-updates from runs, lifts, and injuries.'
-    :'Top stressed areas right now. Switch to Advanced for per-muscle scores and recovery ETA.';
+    ?'Per-muscle heat level (0-6, ice to flaming), recovery time remaining, and the runs, lifts and injuries that feed it.'
+    :'Top stressed areas right now, from ice to flaming. Switch to Advanced for all 7 levels and recovery time.';
   const badge=function(lvl){
-    return '<span class="mm-pill"><span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[lvl]+'"></span>'+MUSCLE_HEAT_NAMES[lvl]+' ('+lvl+'/5)</span>';
+    return '<span class="mm-pill"><span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[lvl]+'"></span>'+MUSCLE_HEAT_NAMES[lvl]+' ('+lvl+'/'+MUSCLE_HEAT_MAX+')</span>';
+  };
+  const sourceLine=function(x){
+    if(!x.sources.length)return 'no recent source';
+    const run=x.sources.filter(function(s){return s.kind==='run'}).length;
+    const lift=x.sources.filter(function(s){return s.kind==='lift'}).length;
+    const inj=x.sources.filter(function(s){return s.kind==='injury'}).length;
+    const parts=[];
+    if(run)parts.push(run+' run'+(run===1?'':'s'));
+    if(lift)parts.push(lift+' lift'+(lift===1?'':'s'));
+    if(inj)parts.push(inj+' injur'+(inj===1?'y':'ies'));
+    return parts.join(' + ');
   };
   if(summary){
-    if(!hot.length){summary.innerHTML='<p class="muted">No notable muscle stress right now. Log a lift, run or injury to see the heat map.</p>'}
+    if(!hot.length){summary.innerHTML='<p class="muted">All muscles are at ice level right now. Log a lift, run or injury to see heat stress build.</p>'}
     else{
       summary.innerHTML='<div class="mm-grid">'+hot.slice(0,6).map(function(x){
         return '<div style="background:#ffffff05;border:1px solid var(--line);border-radius:12px;padding:10px">'
           +'<div class="row"><b style="font-size:12px">'+esc(x.label)+'</b>'+badge(x.lvl)+'</div>'
-          +'<div class="muted" style="margin-top:6px">'+(x.group==='upper'?'Upper body':'Lower body')+(x.recHrs>0?' &middot; ~'+formatHoursShort(x.recHrs)+' to settle':' &middot; settled')+'</div></div>';
+          +'<div class="muted" style="margin-top:6px">'+(x.group==='upper'?'Upper body':'Lower body')
+          +(x.recHrs>0?' &middot; ~'+formatHoursShort(x.recHrs)+' to settle':' &middot; settled')
+          +' &middot; '+esc(sourceLine(x))+'</div></div>';
       }).join('')+'</div>';
     }
   }
@@ -2351,7 +2400,10 @@ function renderMuscleHeatMapUI(){
     if(heatViewMode==='advanced'){
       const block=function(name,arr){
         return '<div style="margin-top:12px"><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">'+name+'</div>'
-          +arr.map(function(x){return '<div class="mm-kv"><span><b>'+esc(x.label)+'</b> <span class="muted">('+x.lvl+'/5)</span></span><span class="muted">'+(x.recHrs>0?'~'+formatHoursShort(x.recHrs)+' left':'recovered')+'</span></div>'}).join('')+'</div>';
+          +arr.map(function(x){
+            return '<div class="mm-kv"><span><b>'+esc(x.label)+'</b> <span class="muted">('+esc(MUSCLE_HEAT_NAMES[x.lvl])+', '+x.lvl+'/'+MUSCLE_HEAT_MAX+')</span> <span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[x.lvl]+'"></span></span>'
+              +'<span class="muted">'+(x.recHrs>0?'~'+formatHoursShort(x.recHrs)+' left':'settled')+'</span></div>';
+          }).join('')+'</div>';
       };
       adv.innerHTML=block('Upper body',items.filter(function(x){return x.group==='upper'}))
         +block('Lower body',items.filter(function(x){return x.group==='lower'}));
@@ -2360,28 +2412,34 @@ function renderMuscleHeatMapUI(){
 }
 
 function heatMapCard(){
-  const legend=MUSCLE_HEAT_COLORS.map(function(c,i){return '<span><i style="background:'+c+'"></i>'+MUSCLE_HEAT_NAMES[i]+'</span>'}).join('');
+  const legend=MUSCLE_HEAT_COLORS.map(function(c,i){
+    return '<span><i style="background:'+c+'"></i>'+i+' '+MUSCLE_HEAT_NAMES[i]+'</span>';
+  }).join('');
 
-  // Count contributions from each source type
   const model=computeMuscleHeatMap(new Date());
   const src=model.meta;
-  let liftCnt=0, runCnt=0, infCnt=0;
+  let liftCnt=0, runCnt=0, infCnt=0, hotRuns=0;
   Object.keys(src).forEach(function(k){
     const s=src[k].sources||[];
     liftCnt+=s.filter(function(x){return x.kind==='lift'}).length;
     runCnt+=s.filter(function(x){return x.kind==='run'}).length;
     infCnt+=s.filter(function(x){return x.kind==='injury'}).length;
+    hotRuns+=s.filter(function(x){return x.kind==='run'&&x.heatLoad>0}).length;
   });
-  const srcStrip=`<div class="mm-box narrow" style="margin-top:8px;background:#ffffff07;border-color:#ffffff0d">
-    <div class="mm-h3" style="font-size:11px;margin:-8px -12px 6px">Sources feeding this map</div>
-    <div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Lifts:</span> <b>${liftCnt}</b></div>
-    <div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Runs:</span> <b>${runCnt}</b></div>
-    <div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Injuries:</span> <b>${infCnt}</b></div>
-  </div>`;
+  const srcStrip='<div class="mm-box narrow" style="margin-top:8px;background:#ffffff07;border-color:#ffffff0d">'
+    +'<div class="mm-h3" style="font-size:11px;margin:-8px -12px 6px">Sources feeding this map</div>'
+    +'<div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Lifts (sets, effort/RPE):</span> <b>'+liftCnt+'</b></div>'
+    +'<div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Runs (distance, effort, heat):</span> <b>'+runCnt+'</b></div>'
+    +'<div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Hot-weather run loads:</span> <b>'+hotRuns+'</b></div>'
+    +'<div class="mm-kv" style="font-size:10px;margin-bottom:4px"><span>Injuries:</span> <b>'+infCnt+'</b></div>'
+    +'</div>';
+
+  const scale=MUSCLE_HEAT_COLORS.map(function(c){return '<i style="background:'+c+'"></i>'}).join('');
+  const scaleLabels='<span>ice 0</span><span>flaming 6</span>';
 
   return `<section class="card mm-panel">
-  <div class="mm-panel-head"><div><div class="eyebrow">Body load</div><div class="h2">Muscle stress heat map</div>
-  <p class="muted" style="margin:0;max-width:560px">Simple lifts, advanced lifts, runs and injuries all feed the same heat map. Heat fades automatically as recovery time elapses.</p></div>
+  <div class="mm-panel-head"><div><div class="eyebrow">Heat stress</div><div class="h2">Heat stress body map</div>
+  <p class="muted" style="margin:0;max-width:580px">Seven degrees of heat stress, from ice to flaming. Runs (distance, effort, recorded heat), lifts (sets, effort/RPE) and injuries all feed one lifelike front and back model. Heat fades as recovery time elapses.</p></div>
   <div class="mm-tools"><button type="button" class="mm-btn${heatViewMode==='simple'?' active':''}" id="heatModeSimple" onclick="setHeatViewMode('simple')">Simple</button>
   <button type="button" class="mm-btn${heatViewMode==='advanced'?' active':''}" id="heatModeAdvanced" onclick="setHeatViewMode('advanced')">Advanced</button>
   <button type="button" class="mm-btn" id="heatFlipBtn" onclick="flipMuscleHeat(this)">Flip to back</button></div></div>
@@ -2390,14 +2448,15 @@ function heatMapCard(){
     <div class="mm-box narrow"><div class="mm-spin"><div class="mm-spin-inner" id="muscleSpinInner">
       <div class="mm-face front"><div class="mm-face-label">Front</div><div id="muscleFrontHome" class="mm-figure"></div></div>
       <div class="mm-face back"><div class="mm-face-label">Back</div><div id="muscleBackHome" class="mm-figure"></div></div>
-    </div></div><div class="mm-legend">${legend}</div></div>
-    <div class="mm-box"><h3 class="mm-h3" id="heatDetailTitle">Current load</h3>
+    </div></div><div class="mm-legend">${legend}</div><div class="mm-scale">${scaleLabels.replace('ice 0','<span>ice 0</span>')}</div></div>
+    <div class="mm-box"><h3 class="mm-h3" id="heatDetailTitle">Current heat stress</h3>
       <p class="muted" id="heatDetailSub">Top stressed areas right now.</p>
       <div id="muscleHeatSummary"></div><div id="muscleHeatAdvanced" style="display:none"></div>
-      <p class="mm-note">Auto-decay: easy ~24h, medium ~48h, hard ~72h to feel normal. Runs add lower-body load. Injuries hold heat until their estimated recovery date or until marked recovered.</p>
+      <p class="mm-note"><b>Levels:</b> 0 ice, 1 cold, 2 cool, 3 warm, 4 hot, 5 very hot, 6 flaming. <b>Fades:</b> easy ~24h, medium ~48h, hard ~72h. Hot-weather runs add load and recovery time (recorded temperature only). Injuries hold heat until their estimated recovery date or until marked recovered.</p>
     </div>
   </div></section>`;
 }
+
 function liftMusclePanel(){
   const effort=liftEffort();
   const opts=['easy','medium','hard'].map(function(e){return '<option value="'+e+'" '+(effort===e?'selected':'')+'>'+e[0].toUpperCase()+e.slice(1)+'</option>'}).join('');
