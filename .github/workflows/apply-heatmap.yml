@@ -1,0 +1,9 @@
+name: apply-heatmap
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo probe
