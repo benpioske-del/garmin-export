@@ -356,7 +356,9 @@ without a timestamp untouched. The PWA cache is `coach-dashboard-v6` for that
 fix; the seasonal release bumped it to `coach-dashboard-v9-musclemap`,
 and the heat stress map and flame release bumped it to
 `coach-dashboard-v10-flames`; the instant-run-snapshot release bumps it to
-`coach-dashboard-v11-instant-runs` so installed PWAs drop the old shell.
+`coach-dashboard-v11-instant-runs` so installed PWAs drop the old shell. The
+blended-flames and header-side live badge release bumps it to
+`coach-dashboard-v12-blended-flames`.
 
 **Simple lift entry now has an Upper body / Lower body category selector.**
 The simple form (effort + PRs) now includes a `<select name="simpleCategory">`

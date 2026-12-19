@@ -807,7 +807,7 @@ MANIFEST_JSON = {
 # the login page, or a non-2xx origin-outage page. Requires a secure context
 # (https via the tunnel, or localhost); over plain http on the LAN the browser
 # refuses to register it and the page still works as a live shortcut.
-SW_CACHE = "coach-dashboard-v11-instant-runs"
+SW_CACHE = "coach-dashboard-v12-blended-flames"
 SW_JS = (
     "// Coach Dashboard service worker: network-first with an offline fallback.\n"
     "// It keeps the last dashboard page and its API data on this device so the\n"
@@ -1096,20 +1096,29 @@ AURORA_LIVE_SCRIPT = """
       " \\u00b7 " + (refused ? "refused" : "live") + " /api/coaching</span>";
   }
   function badge(text, title) {
+    // A quiet line under the header. It is in normal flow, so it never
+    // covers the header buttons or page content.
     var el = document.getElementById("aurora-live-badge");
     if (!el) {
       el = document.createElement("div");
       el.id = "aurora-live-badge";
-      el.style.cssText = "position:fixed;top:8px;right:8px;z-index:9999;" +
-        "font:12px/1.4 system-ui,sans-serif;background:#0b1020;color:#9fe;" +
-        "padding:5px 9px;border:1px solid #234;border-radius:999px;" +
-        "box-shadow:0 2px 10px #0008";
-      document.body.appendChild(el);
+      el.style.cssText = "margin:-10px 2px 12px;text-align:right;" +
+        "font:10.5px/1.4 system-ui,sans-serif;color:#8fa3bb";
+      var host = document.querySelector(".app");
+      var top = host && host.querySelector(".top");
+      if (host && top && top.nextSibling) {
+        host.insertBefore(el, top.nextSibling);
+      } else if (host) {
+        host.appendChild(el);
+      } else {
+        document.body.appendChild(el);
+      }
     }
     var t = token();
     var href = "/classic" + (t ? "?tk=" + encodeURIComponent(t) : "");
-    el.innerHTML = "LIVE DATA \\u00b7 " + esc(text) +
-      ' \\u00b7 <a style="color:#9fe" href="' + esc(href) + '">classic dashboard</a>';
+    el.innerHTML = '<span style="color:#10ffa0">\\u25cf</span> LIVE DATA \\u00b7 ' +
+      esc(text) + ' \\u00b7 <a style="color:#9fe;text-decoration:underline" href="' +
+      esc(href) + '">classic dashboard</a>';
     if (title) { el.title = title; }
   }
   function refresh() {

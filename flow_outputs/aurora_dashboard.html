@@ -181,11 +181,11 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 .mm-h3{margin:0 0 8px;font-size:13px;color:var(--text)}
 .mm-spin{perspective:1000px;max-width:260px;margin:0 auto}
 @keyframes mmSpin360{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
-@keyframes flameFlicker{0%,100%{opacity:1;transform:scaleY(1) translateY(0)}25%{opacity:.85;transform:scaleY(1.05) translateY(-2px)}50%{opacity:.95;transform:scaleY(.95) translateY(1px)}75%{opacity:.9;transform:scaleY(1.08) translateY(-1px)}}
-@keyframes flameDance{0%,100%{transform:translateX(0) skewX(0)}25%{transform:translateX(-1px) skewX(2deg)}50%{transform:translateX(1px) skewX(-1deg)}75%{transform:translateX(-.5px) skewX(1deg)}}
-@keyframes emberFloat{0%{transform:translate(0,0) scale(1);opacity:.95}70%{opacity:.55}100%{transform:translate(2px,-16px) scale(.3);opacity:0}}
-@keyframes flameSway{0%,100%{transform:skewX(0deg) scaleY(1)}25%{transform:skewX(2.6deg) scaleY(1.05)}50%{transform:skewX(-1.6deg) scaleY(.96)}75%{transform:skewX(1.8deg) scaleY(1.03)}}
-@keyframes flameHaloPulse{0%,100%{opacity:.42;transform:scale(1)}50%{opacity:.64;transform:scale(1.08)}}
+@keyframes flameFlicker{0%,100%{opacity:1;transform:scaleY(1)}30%{opacity:.88;transform:scaleY(1.03)}55%{opacity:.97;transform:scaleY(.975)}80%{opacity:.92;transform:scaleY(1.015)}}
+@keyframes flameDance{0%,100%{transform:translateX(0) skewX(0)}25%{transform:translateX(-.5px) skewX(1deg)}50%{transform:translateX(.5px) skewX(-.6deg)}75%{transform:translateX(-.3px) skewX(.5deg)}}
+@keyframes emberFloat{0%{transform:translate(0,0) scale(1);opacity:0}18%{opacity:.55}75%{opacity:.3}100%{transform:translate(var(--dx,1px),-14px) scale(.25);opacity:0}}
+@keyframes flameSway{0%,100%{transform:skewX(0deg) scaleY(1)}30%{transform:skewX(1.5deg) scaleY(1.03)}60%{transform:skewX(-1deg) scaleY(.98)}80%{transform:skewX(.7deg) scaleY(1.012)}}
+@keyframes flameHaloPulse{0%,100%{opacity:.34;transform:scale(1)}50%{opacity:.5;transform:scale(1.06)}}
 @keyframes intensePulse{0%,100%{filter:drop-shadow(0 0 4px #ff3300) drop-shadow(0 0 8px #ff6600)}50%{filter:drop-shadow(0 0 8px #ff2200) drop-shadow(0 0 16px #ff8800)}}
 .mm-spin-inner{position:relative;transform-style:preserve-3d;transition:transform .5s ease;min-height:604px;transform:rotateY(0deg);animation:mmSpin360 25s linear infinite}
 .mm-spin-inner.show-back{transform:rotateY(180deg)}
@@ -201,21 +201,23 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 .mm-muscle-region.static path.mm-muscle-shape{cursor:default}
 .mm-muscle-region:hover path.mm-muscle-shape{filter:brightness(1.25)}
 .mm-muscle-region.selected path.mm-muscle-shape{stroke:#00f5ff;stroke-width:1.6;stroke-opacity:1;filter:drop-shadow(0 0 5px var(--cyan))}
-.mm-heat-4 path.mm-muscle-shape{filter:drop-shadow(0 0 3px #ffb05788)}
-.mm-heat-5 path.mm-muscle-shape{filter:drop-shadow(0 0 6px #ff6a3a99)}
-.mm-heat-6 path.mm-muscle-shape{filter:drop-shadow(0 0 8px #ff3300bb) drop-shadow(0 0 16px #ff220066)}
-.flame-layer{pointer-events:none}
-.flame-path{transform-origin:center bottom;transform-box:fill-box}
-.flame-level-4 .flame-path{animation:flameFlicker 2.2s ease-in-out infinite;filter:drop-shadow(0 0 2px #ffcc66)}
-.flame-level-5 .flame-path{animation:flameFlicker 1.6s ease-in-out infinite;filter:drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 8px #ff5500)}
-.flame-level-6 .flame-path{animation:flameFlicker 1.15s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff6600) drop-shadow(0 0 13px #ff3300)}
-.flame-sway{transform-origin:50% 100%;transform-box:fill-box;animation:flameSway 2s ease-in-out infinite}
-.flame-sway-fast{animation-duration:1.25s}
-.flame-halo{fill:url(#flameGradGlow);opacity:.5;filter:blur(3px);transform-origin:center;transform-box:fill-box;animation:flameHaloPulse 2.4s ease-in-out infinite;pointer-events:none}
-.flame-back{fill:url(#flameGradOuter);opacity:.85;filter:blur(1.2px)}
-.flame-mid{fill:url(#flameGradInner);opacity:.92}
-.flame-core{fill:url(#flameGradCore);opacity:.96;filter:blur(.3px)}
-.flame-ember{display:none;fill:#ffc24d;opacity:.9;filter:drop-shadow(0 0 2px #ff8800);pointer-events:none;animation:emberFloat 1.8s linear infinite}
+.mm-heat-4 path.mm-muscle-shape{filter:drop-shadow(0 0 4px #ff8a3a55)}
+.mm-heat-5 path.mm-muscle-shape{filter:drop-shadow(0 0 6px #ff6a3a66)}
+.mm-heat-6 path.mm-muscle-shape{filter:drop-shadow(0 0 8px #ff4a1a77)}
+/* Blended 3D-style heat: warped, blurred gradient lobes drawn in screen
+   blend mode so the flame reads as light on the muscle, not a sticker. */
+.flame-layer{pointer-events:none;mix-blend-mode:screen}
+.flame-path{transform-origin:50% 100%;transform-box:fill-box}
+.flame-level-4 .flame-path{animation:flameFlicker 3s ease-in-out infinite}
+.flame-level-5 .flame-path{animation:flameFlicker 2.2s ease-in-out infinite}
+.flame-level-6 .flame-path{animation:flameFlicker 1.5s ease-in-out infinite}
+.flame-sway{transform-origin:50% 100%;transform-box:fill-box;animation:flameSway 2.6s ease-in-out infinite}
+.flame-sway-fast{animation-duration:1.5s}
+.flame-halo{fill:url(#flameGradGlow);opacity:.4;filter:blur(4px);transform-origin:center;transform-box:fill-box;animation:flameHaloPulse 3.4s ease-in-out infinite;pointer-events:none}
+.flame-back{fill:url(#flameGradOuter);opacity:.7;filter:url(#flameWarpOuter)}
+.flame-mid{fill:url(#flameGradInner);opacity:.8;filter:url(#flameWarpMid)}
+.flame-core{fill:url(#flameGradCore);opacity:.85;filter:url(#flameWarpCore)}
+.flame-ember{display:none;fill:#ffc46b;opacity:0;filter:blur(.4px);pointer-events:none;animation:emberFloat 2.4s ease-out infinite}
 .flame-level-4 .flame-ember,.flame-level-5 .flame-ember,.flame-level-6 .flame-ember{display:block}
 @media(max-width:760px){.mm-spin-inner{min-height:540px}.mm-figure{max-width:210px}}
 .mm-legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:10px;color:var(--muted)}
@@ -1946,17 +1948,26 @@ function muscleSvg(side,opts){
       <stop offset="0%" stop-color="#3a5068"/><stop offset="45%" stop-color="#26394c"/><stop offset="100%" stop-color="#15212d"/>
     </linearGradient>
     <linearGradient id="flameGradCore" x1="50%" y1="100%" x2="50%" y2="0%">
-      <stop offset="0%" stop-color="#ffffff"/><stop offset="22%" stop-color="#fff2a8"/><stop offset="55%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#ff8a1e" stop-opacity=".85"/>
+      <stop offset="0%" stop-color="#fff6d8" stop-opacity=".95"/><stop offset="25%" stop-color="#ffe07a" stop-opacity=".9"/><stop offset="60%" stop-color="#ffb63c" stop-opacity=".7"/><stop offset="100%" stop-color="#ff8a1e" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="flameGradInner" x1="50%" y1="100%" x2="50%" y2="0%">
-      <stop offset="0%" stop-color="#ffc21f"/><stop offset="38%" stop-color="#ff8c1a"/><stop offset="75%" stop-color="#ff5a10"/><stop offset="100%" stop-color="#e83a0c" stop-opacity=".8"/>
+      <stop offset="0%" stop-color="#ffb230" stop-opacity=".85"/><stop offset="35%" stop-color="#ff7e1a" stop-opacity=".8"/><stop offset="70%" stop-color="#ff5310" stop-opacity=".55"/><stop offset="100%" stop-color="#e83a0c" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="flameGradOuter" x1="50%" y1="100%" x2="50%" y2="0%">
-      <stop offset="0%" stop-color="#ff6a12"/><stop offset="40%" stop-color="#e83c0c"/><stop offset="78%" stop-color="#b31f0c"/><stop offset="100%" stop-color="#6e1208" stop-opacity=".55"/>
+      <stop offset="0%" stop-color="#ff6a1c" stop-opacity=".6"/><stop offset="40%" stop-color="#e83c10" stop-opacity=".5"/><stop offset="75%" stop-color="#a8220c" stop-opacity=".32"/><stop offset="100%" stop-color="#6e1208" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="flameGradGlow" cx="50%" cy="62%" r="52%">
-      <stop offset="0%" stop-color="#ffd25a" stop-opacity=".62"/><stop offset="45%" stop-color="#ff7a1a" stop-opacity=".32"/><stop offset="100%" stop-color="#ff3300" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#ffd25a" stop-opacity=".5"/><stop offset="45%" stop-color="#ff7a1a" stop-opacity=".22"/><stop offset="100%" stop-color="#ff3300" stop-opacity="0"/>
     </radialGradient>
+    <filter id="flameWarpOuter" x="-80%" y="-140%" width="260%" height="380%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".028 .07" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="2.2"/>
+    </filter>
+    <filter id="flameWarpMid" x="-80%" y="-140%" width="260%" height="380%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".032 .08" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="1.1"/>
+    </filter>
+    <filter id="flameWarpCore" x="-80%" y="-140%" width="260%" height="380%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".036 .09" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation=".7"/>
+    </filter>
     <filter id="muscleGlow" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
@@ -2071,58 +2082,57 @@ function muscleSvg(side,opts){
   return '<svg viewBox="0 0 240 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+side+' heat stress body map">'+defs+bodyBase+muscleParts+'</svg>';
 }
 
-// Deterministic layered flame cluster around local (0,0); the caller places
-// and scales it. Back blurred tongues, orange mid tongues, a bright core,
-// a soft halo and rising sparks give a simple 3D depth. Level 4 = heat 1
-// wisp, 5 = heat 2, 6 = heat 3.
+// Soft flame cluster around local (0,0); the caller places and scales it.
+// Each layer is a blurred, turbulence-warped gradient lobe drawn in screen
+// blend mode, so the heat reads as light rising off the muscle instead of a
+// hard shape on top. Level 4 = low wisp, 5 = steady, 6 = strong.
 function generateFlamePaths(level,cx,cy,scale,rot){
   const paths=[];
   level=Math.max(4,Math.min(MUSCLE_HEAT_MAX,Math.round(Number(level)||4)));
   let seed=Math.abs(Math.round((Number(cx||0)*31+Number(cy||0)*17+level*13)*1000))%9973+7;
   function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
   function fx(n,d){return Number(n).toFixed(d==null?1:d)}
-  const baseH=level===4?15:level===5?28:44;
-  const baseW=level===4?9:level===5?15:22;
-  function tongue(w,h,j,cls,x,y){
-    const tipX=fx(j*1.4),midJ=fx(j*0.5);
-    const d='M'+fx(-w/2)+','+fx(0)
-      +' C'+fx(-w*0.62)+','+fx(-h*0.22)+' '+fx(-w*0.30+ +midJ)+','+fx(-h*0.48)+' '+tipX+','+fx(-h)
-      +' C'+fx(w*0.16+ +midJ)+','+fx(-h*0.52)+' '+fx(w*0.66)+','+fx(-h*0.24)+' '+fx(w/2)+','+fx(0)
-      +' C'+fx(w*0.18)+','+fx(h*0.10)+' '+fx(-w*0.18)+','+fx(h*0.10)+' '+fx(-w/2)+','+fx(0)+' Z';
-    return '<path class="flame-path '+cls+'" d="'+d+'" transform="translate('+fx(x)+','+fx(y)+')"/>';
+  const baseH=level===4?13:level===5?26:40;
+  const baseW=level===4?8:level===5?14:20;
+  const dur=level===4?3.6:level===5?2.8:2.2;
+  function lobe(w,h,lean,cls,x,y){
+    const tip=fx(lean),bend=fx(lean*0.45);
+    const d='M'+fx(-w*0.5)+',0'
+      +' C'+fx(-w*0.64)+','+fx(-h*0.2)+' '+fx(-w*0.34+ +bend)+','+fx(-h*0.55)+' '+tip+','+fx(-h)
+      +' C'+fx(w*0.3+ +bend)+','+fx(-h*0.58)+' '+fx(w*0.66)+','+fx(-h*0.22)+' '+fx(w*0.5)+',0'
+      +' C'+fx(w*0.2)+','+fx(h*0.08)+' '+fx(-w*0.2)+','+fx(h*0.08)+' '+fx(-w*0.5)+',0 Z';
+    return '<g class="flame-sway" style="animation-delay:-'+(rnd()*2.4).toFixed(2)+'s;animation-duration:'+(dur+rnd()*0.6).toFixed(1)+'s">'
+      +'<path class="flame-path '+cls+'" d="'+d+'" transform="translate('+fx(x)+','+fx(y)+')"/></g>';
   }
-  // Soft heat halo behind the fire gives depth.
-  paths.push('<ellipse class="flame-halo" cx="0" cy="'+fx(-baseH*0.34)+'" rx="'+fx(baseH*1.25)+'" ry="'+fx(baseH*1.1)+'" style="animation-duration:'+(2.1+rnd()*0.8).toFixed(2)+'s"/>');
-  // Back tongues: wide, dark and blurred, so the fire has a back plane.
-  const backs=level===4?2:level===5?3:5;
+  // Warm bloom behind the flame, like heat lighting the air.
+  paths.push('<ellipse class="flame-halo" cx="0" cy="'+fx(-baseH*0.3)+'" rx="'+fx(baseH*0.95)+'" ry="'+fx(baseH*0.9)+'" style="animation-duration:'+(3.0+rnd()*1.2).toFixed(2)+'s"/>');
+  // Outer haze: broad, heavily blurred red-orange lobes.
+  const backs=level===4?2:level===5?3:4;
   for(let i=0;i<backs;i++){
     const t=backs===1?0:i/(backs-1)-0.5;
-    const w=baseW*(0.95+rnd()*0.35);
-    const h=baseH*(0.88+rnd()*0.45)*(1-Math.abs(t)*0.32);
-    const x=t*baseW*0.95+(rnd()-.5)*baseW*0.25;
-    paths.push('<g class="flame-sway" style="animation-delay:-'+(rnd()*1.8).toFixed(2)+'s;animation-duration:'+(1.7+rnd()*0.9).toFixed(2)+'s">'
-      +tongue(w,h,(rnd()-.5)*w*0.35,'flame-back',x,baseH*0.06)+'</g>');
+    const w=baseW*(1.05+rnd()*0.4);
+    const h=baseH*(1.0+rnd()*0.55)*(1-Math.abs(t)*0.38);
+    const x=t*baseW*1.0+(rnd()-.5)*baseW*0.3;
+    paths.push(lobe(w,h,(rnd()-.5)*w*0.7,'flame-back',x,baseH*0.04));
   }
-  // Mid tongues: orange body of the flame, leaning in different directions.
-  const mids=level===4?2:level===5?4:5;
+  // Orange body: slimmer tongues licking upward.
+  const mids=level===4?2:level===5?3:5;
   for(let i=0;i<mids;i++){
     const t=mids===1?0:i/(mids-1)-0.5;
-    const w=baseW*(0.58+rnd()*0.26);
-    const h=baseH*(0.68+rnd()*0.38)*(1-Math.abs(t)*0.4);
-    const x=t*baseW*0.62+(rnd()-.5)*baseW*0.2;
-    paths.push('<g class="flame-sway flame-sway-fast" style="animation-delay:-'+(rnd()*1.3).toFixed(2)+'s;animation-duration:'+(1.05+rnd()*0.6).toFixed(2)+'s">'
-      +tongue(w,h,(rnd()-.5)*w*0.45,'flame-mid',x,0)+'</g>');
+    const w=baseW*(0.52+rnd()*0.24);
+    const h=baseH*(0.8+rnd()*0.45)*(1-Math.abs(t)*0.4);
+    const x=t*baseW*0.62+(rnd()-.5)*baseW*0.22;
+    paths.push(lobe(w,h,(rnd()-.5)*w*0.9,'flame-mid',x,baseH*0.02));
   }
-  // Bright inner core in front of the orange body.
-  paths.push('<g class="flame-sway flame-sway-fast" style="animation-delay:-'+(rnd()*0.8).toFixed(2)+'s;animation-duration:'+(0.85+rnd()*0.3).toFixed(2)+'s">'
-    +tongue(baseW*0.42,baseH*0.55,0,'flame-core',0,0)+'</g>');
-  // Sparks and embers rise above the fire.
-  const embers=level===4?4:level===5?8:14;
+  // Small hot core low in the flame.
+  paths.push(lobe(baseW*0.34,baseH*0.5,(rnd()-.5)*baseW*0.12,'flame-core',(rnd()-.5)*baseW*0.1,0));
+  // A few soft embers drift up at the higher levels.
+  const embers=level===4?1:level===5?3:6;
   for(let i=0;i<embers;i++){
-    const ex=(rnd()-.5)*baseW*1.6;
-    const ey=-baseH*(0.3+rnd()*1.0);
-    const sz=(0.8+rnd()*(level===4?1.2:level===5?1.8:2.6)).toFixed(1);
-    paths.push('<circle class="flame-ember" cx="'+fx(ex)+'" cy="'+fx(ey)+'" r="'+sz+'" style="animation-delay:-'+(rnd()*2.2).toFixed(2)+'s;animation-duration:'+(1.0+rnd()*1.4).toFixed(2)+'s"/>');
+    const ex=(rnd()-.5)*baseW*1.2;
+    const ey=-baseH*(0.45+rnd()*0.9);
+    const sz=(0.5+rnd()*(level===4?0.5:level===5?0.8:1.2)).toFixed(1);
+    paths.push('<circle class="flame-ember" cx="'+fx(ex)+'" cy="'+fx(ey)+'" r="'+sz+'" style="--dx:'+fx((rnd()-.5)*4)+'px;animation-delay:-'+(rnd()*2.4).toFixed(2)+'s;animation-duration:'+(1.8+rnd()*1.6).toFixed(2)+'s"/>');
   }
   return paths.join('');
 }
