@@ -425,6 +425,31 @@ def test_injection_is_idempotent(template):
     assert twice.decode("utf-8").count(G.AURORA_LIVE_MARK) == 1
 
 
+def test_snapshot_is_embedded_before_the_live_script(template, monkeypatch):
+    """The first paint shows the API run count, not the older baked corpus."""
+    payload = {"activities": [{"activity_id": "garmin:1", "sport": "running",
+                              "start_local": "2026-12-18 07:00",
+                              "distance_mi": 5.0, "moving_time_s": 2400}],
+               "fade_points": [], "fade_analysis": None}
+    monkeypatch.setattr(G, "_aurora_activities_payload", lambda: payload)
+    live = G.inject_aurora_live(template.encode("utf-8"))
+    out = G.inject_aurora_snapshot(live).decode("utf-8")
+    assert G.AURORA_SNAPSHOT_MARK in out
+    assert "window.__AURORA_SNAPSHOT__=" in out
+    assert out.index("window.__AURORA_SNAPSHOT__=") < out.index(G.AURORA_LIVE_MARK)
+    # A second pass must not embed the payload again.
+    assert G.inject_aurora_snapshot(out.encode("utf-8")).decode("utf-8") == out
+
+
+def test_snapshot_failure_leaves_the_page_untouched(template, monkeypatch):
+    def boom():
+        raise RuntimeError("no database")
+    monkeypatch.setattr(G, "_aurora_activities_payload", boom)
+    live = G.inject_aurora_live(template.encode("utf-8"))
+    assert G.inject_aurora_snapshot(live) == live
+    assert "window.__AURORA_SNAPSHOT__=" not in G.AURORA_LIVE_SCRIPT
+
+
 def test_run_context_is_tracked_and_privacy_filtered():
     """Garmin-derived context is tracked because the source dashboard is local-only.
 
@@ -514,7 +539,7 @@ def test_live_bootstrap_maps_the_step_field():
 
 def test_service_worker_cache_bumped_for_the_shell():
     """An installed PWA keeps a cached shell until the cache name changes."""
-    assert G.SW_CACHE == "coach-dashboard-v10-flames"
+    assert G.SW_CACHE == "coach-dashboard-v11-instant-runs"
 
 
 def test_weather_adjusted_time_uses_recorded_temperature_only(template):

@@ -354,8 +354,9 @@ earlier session only when its stored date is after the local date of its own
 `id` timestamp; it is idempotent and leaves already-correct or legacy sessions
 without a timestamp untouched. The PWA cache is `coach-dashboard-v6` for that
 fix; the seasonal release bumped it to `coach-dashboard-v9-musclemap`,
-and the heat stress map and flame release bumps it to
-`coach-dashboard-v10-flames` so installed PWAs drop the old shell.
+and the heat stress map and flame release bumped it to
+`coach-dashboard-v10-flames`; the instant-run-snapshot release bumps it to
+`coach-dashboard-v11-instant-runs` so installed PWAs drop the old shell.
 
 **Simple lift entry now has an Upper body / Lower body category selector.**
 The simple form (effort + PRs) now includes a `<select name="simpleCategory">`

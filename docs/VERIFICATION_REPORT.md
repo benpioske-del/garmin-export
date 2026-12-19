@@ -436,7 +436,8 @@ clean checkout), `/` falls back to the local page rather than returning `404`.
   session whose stored date is after the local date of its own `id` timestamp,
   and is a no-op on a second call. Legacy rows without a timestamp are left
   alone. The PWA cache was `coach-dashboard-v6` for this fix; the seasonal shell
-  is `coach-dashboard-v10-flames` after the heat stress map and flame release.
+  is `coach-dashboard-v11-instant-runs` after the heat stress map, flame and
+  instant-run-snapshot releases.
 - **Simple lifts get Upper/Lower body category.** The simple form now includes
   a Category selector (Upper body / Lower body). Existing sessions without a
   category default to Upper. The list view shows the category (e.g., "Category:

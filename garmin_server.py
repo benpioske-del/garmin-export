@@ -96,6 +96,7 @@ def resolve_dashboard_html():
 # at serve time to replace that snapshot with live /api/* data.
 AURORA_FILE = os.path.join(ROOT, "flow_outputs", "aurora_dashboard.html")
 AURORA_LIVE_MARK = "aurora-live-v1"
+AURORA_SNAPSHOT_MARK = "aurora-snapshot-v1"
 # Chart.js is vendored into the repo so the charts render with no internet and
 # no third-party CDN. The artifact still carries the CDN URL; the server swaps
 # it at serve time so the committed file stays exactly as the flow produced it.
@@ -806,7 +807,7 @@ MANIFEST_JSON = {
 # the login page, or a non-2xx origin-outage page. Requires a secure context
 # (https via the tunnel, or localhost); over plain http on the LAN the browser
 # refuses to register it and the page still works as a live shortcut.
-SW_CACHE = "coach-dashboard-v10-flames"
+SW_CACHE = "coach-dashboard-v11-instant-runs"
 SW_JS = (
     "// Coach Dashboard service worker: network-first with an offline fallback.\n"
     "// It keeps the last dashboard page and its API data on this device so the\n"
@@ -1228,6 +1229,16 @@ AURORA_LIVE_SCRIPT = """
     if (!file) { return; }
     importNutritionCsv(file);
   };
+  // A snapshot of /api/activities embedded by the server lets the first paint
+  // show the real run list, not the older committed corpus. The network
+  // collect() below still runs and refreshes with the newest data.
+  var __snap = window.__AURORA_SNAPSHOT__;
+  if (__snap && __snap.activities) {
+    try {
+      if (applyActivities(__snap)) { LIVE.activities = true; refresh(); }
+    } catch (e) {}
+    window.__AURORA_SNAPSHOT__ = null;
+  }
   badge("connecting", "");
   function collect() {
     failures = [];
@@ -1297,6 +1308,50 @@ def inject_aurora_live(html):
         text = text.replace("</body>", AURORA_LIVE_SCRIPT + "</body>", 1)
     else:
         text = text + AURORA_LIVE_SCRIPT
+    return text.encode("utf-8")
+
+
+def _aurora_activities_payload():
+    """Run the same route as GET /api/activities for page embedding."""
+    route = API_ROUTES.get("/api/activities")
+    if route is None:
+        return None
+    conn = None
+    try:
+        conn = trainingdb.connect()
+        hr_max = trainloop._hr_max()
+        return route(conn, hr_max, None)
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def inject_aurora_snapshot(html):
+    """Embed the live activities payload ahead of the live bootstrap script.
+
+    The first paint then shows the same run count the API returns instead of
+    the older snapshot baked into the committed HTML. Any failure leaves the
+    page untouched, so the client still loads live data the usual way.
+    Idempotent via AURORA_SNAPSHOT_MARK.
+    """
+    try:
+        text = html.decode("utf-8")
+    except UnicodeDecodeError:
+        return html
+    if AURORA_SNAPSHOT_MARK in text or AURORA_LIVE_SCRIPT not in text:
+        return html
+    try:
+        payload = _aurora_activities_payload()
+    except Exception as exc:
+        sys.stderr.write("aurora snapshot skipped: %s: %s\n"
+                         % (type(exc).__name__, exc))
+        return html
+    if not payload:
+        return html
+    data = json.dumps(payload, separators=(",", ":")).replace("<", "\\u003c")
+    tag = ("<!-- %s -->\n<script>window.__AURORA_SNAPSHOT__=%s;</script>\n"
+           % (AURORA_SNAPSHOT_MARK, data))
+    text = text.replace(AURORA_LIVE_SCRIPT, tag + AURORA_LIVE_SCRIPT, 1)
     return text.encode("utf-8")
 
 
@@ -2039,7 +2094,8 @@ class Handler(BaseHTTPRequestHandler):
                     with open(src, "rb") as fh:
                         return self._send(
                             200,
-                            inject_pwa(inject_aurora_live(fh.read())),
+                            inject_pwa(inject_aurora_snapshot(
+                                inject_aurora_live(fh.read()))),
                             "text/html; charset=utf-8",
                             set_cookie=cookie)
                 except OSError:
@@ -2090,7 +2146,8 @@ class Handler(BaseHTTPRequestHandler):
                 with open(src, "rb") as fh:
                     return self._send(
                         200,
-                        inject_pwa(inject_aurora_live(fh.read())),
+                        inject_pwa(inject_aurora_snapshot(
+                            inject_aurora_live(fh.read()))),
                         "text/html; charset=utf-8")
             except OSError:
                 return self._deny(404, "aurora dashboard not found")
