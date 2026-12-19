@@ -169,7 +169,7 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 @media(prefers-reduced-motion:reduce){.season-hero:after{display:none}}
 @media(max-width:640px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:760px){.top{margin:0 0 18px;padding:0}.app{padding-bottom:35px}.nav{position:static;justify-content:flex-start;gap:6px;background:none;border:0;padding:0 0 14px}.nav a{display:flex;align-items:center;gap:6px;font-size:12px;padding:8px 10px}.nav b{font-size:15px}.fab{bottom:26px;right:24px}}
-/* Heat stress body map: lifelike front/back model, 7 levels from ice to flaming. */
+/* Heat stress body map: lifelike front/back model, 3 cold levels, neutral, 3 heat levels. */
 .mm-panel{margin:14px 0}
 .mm-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .mm-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -204,10 +204,9 @@ body.season-thanksgiving:before{opacity:.09;background-image:url("data:image/svg
 .mm-heat-6 path.mm-muscle-shape{filter:drop-shadow(0 0 7px #ff2200aa)}
 .flame-layer{pointer-events:none}
 .flame-path{transform-origin:center bottom;transform-box:fill-box}
-.flame-level-3 .flame-path{animation:flameFlicker 2s ease-in-out infinite,flameDance 2.4s ease-in-out infinite;filter:drop-shadow(0 0 2px #ffcc66)}
-.flame-level-4 .flame-path{animation:flameFlicker 1.5s ease-in-out infinite,flameDance 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 8px #ff5500)}
-.flame-level-5 .flame-path{animation:flameFlicker 1.1s ease-in-out infinite,flameDance 1.5s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff6600) drop-shadow(0 0 12px #ff3300)}
-.flame-level-6 .flame-path{animation:flameFlicker .8s ease-in-out infinite,flameDance 1.1s ease-in-out infinite,intensePulse 1.4s ease-in-out infinite;filter:drop-shadow(0 0 8px #ff3300) drop-shadow(0 0 18px #ff1100)}
+.flame-level-4 .flame-path{animation:flameFlicker 2s ease-in-out infinite,flameDance 2.4s ease-in-out infinite;filter:drop-shadow(0 0 2px #ffcc66)}
+.flame-level-5 .flame-path{animation:flameFlicker 1.5s ease-in-out infinite,flameDance 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px #ff9900) drop-shadow(0 0 8px #ff5500)}
+.flame-level-6 .flame-path{animation:flameFlicker 1.1s ease-in-out infinite,flameDance 1.5s ease-in-out infinite,intensePulse 1.4s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff6600) drop-shadow(0 0 12px #ff3300)}
 .flame-ember{display:none;animation:emberFloat 2s ease-in-out infinite;pointer-events:none}
 .flame-level-5 .flame-ember,.flame-level-6 .flame-ember{display:block}
 .flame-core{fill:url(#flameGradCore);opacity:.95}
@@ -1577,6 +1576,43 @@ function musclesForCategory(cat){
     ? ['quads','glutes','hamstrings','calves','adductors']
     : ['chest','lats','shoulders','triceps','biceps','forearms','traps'];
 }
+function categoryFromMuscles(muscles){
+  var up=0,lo=0;
+  (muscles||[]).forEach(function(id){
+    var m=MUSCLE_BY_ID[id];
+    if(!m)return;
+    if(m.group==='upper')up++;else lo++;
+  });
+  if(up&&lo)return 'both';
+  if(lo)return 'lower';
+  if(up)return 'upper';
+  return '';
+}
+function bodyLabelForCategory(cat){
+  var c=String(cat||'').toLowerCase();
+  if(c==='lower')return 'Lower body';
+  if(c==='upper')return 'Upper body';
+  if(c==='both')return 'Upper + lower body';
+  return 'not recorded';
+}
+function liftBodyLabel(s){
+  if(!s)return 'not recorded';
+  var cat=categoryFromMuscles(s.muscles);
+  // Legacy simple entries (before 12/18) kept an upper/lower category with no
+  // clicked muscles; keep that stored category in charge of their display.
+  if(!cat&&s.simpleCategory)cat=String(s.simpleCategory).toLowerCase();
+  return bodyLabelForCategory(cat);
+}
+function liftMuscles(s){
+  var muscles=[];
+  if(s&&Array.isArray(s.muscles)&&s.muscles.length)muscles=s.muscles.filter(function(m){return MUSCLE_BY_ID[m]});
+  if(!muscles.length&&s){
+    var prs=Array.isArray(s.prs)?s.prs.join(' '):String(s.prs||'');
+    muscles=inferMusclesFromName([s.exercise,s.notes,prs].filter(Boolean).join(' '));
+  }
+  if(!muscles.length&&s&&s.simpleCategory)muscles=musclesForCategory(s.simpleCategory);
+  return Array.from(new Set(muscles));
+}
 function saveLiftEdit(e,id){
   e.preventDefault();
   var s=LIFTS.find(function(x){return String(x.id)===String(id)});
@@ -1588,10 +1624,16 @@ function saveLiftEdit(e,id){
   s.bodyweight=(bw==null||bw==='')?null:+bw;
   s.effort=f.get('effort')||s.effort||'medium';
   if(s.mode==='simple'){
-    s.simpleCategory=f.get('simpleCategory')==='lower'?'lower':'upper';
-    // Category is the declared body split for a simple entry, so it drives the
-    // heat map muscles until the entry is changed again.
-    s.muscles=musclesForCategory(s.simpleCategory);
+    var legacyCat=f.get('simpleCategory');
+    if(legacyCat){
+      // Old entries (before 12/18) can still be corrected with the stored
+      // upper/lower category.
+      s.simpleCategory=legacyCat==='lower'?'lower':'upper';
+      s.muscles=musclesForCategory(s.simpleCategory);
+    }else{
+      var bodyCat=categoryFromMuscles(s.muscles);
+      if(bodyCat)s.simpleCategory=bodyCat;
+    }
   }else{
     s.exercise=String(f.get('ex')||'').trim()||s.exercise||'not recorded';
     s.sets=Math.max(1,+f.get('sets')||1);
@@ -1616,10 +1658,14 @@ function liftEditRow(s){
   var fields='<label>Date<input name="date" type="date" value="'+esc(s.date||'')+'"></label>'
     +'<label>Bodyweight, lb<input name="bw" type="number" step="0.1" value="'+(s.bodyweight==null?'':esc(s.bodyweight))+'" placeholder="not recorded"></label>';
   if(simple){
-    fields+='<label>Category<select name="simpleCategory">'+(cat==='lower'
-      ?'<option value="lower" selected>Lower body</option><option value="upper">Upper body</option>'
-      :'<option value="upper" selected>Upper body</option><option value="lower">Lower body</option>')+'</select></label>'
-      +'<label>How did the lift feel?<select name="effort">'+opts(['easy','medium','hard'],eff)+'</select></label>';
+    if(!Array.isArray(s.muscles)||!s.muscles.length){
+      fields+='<label>Category (old entry)<select name="simpleCategory">'+(cat==='lower'
+        ?'<option value="lower" selected>Lower body</option><option value="upper">Upper body</option>'
+        :'<option value="upper" selected>Upper body</option><option value="lower">Lower body</option>')+'</select></label>';
+    }else{
+      fields+='<div class="muted" style="margin-bottom:8px">Body area: <b>'+esc(liftBodyLabel(s))+'</b> (from the muscles clicked)</div>';
+    }
+    fields+='<label>How did the lift feel?<select name="effort">'+opts(['easy','medium','hard'],eff)+'</select></label>';
   }else{
     fields+='<label>Exercise<input name="ex" value="'+esc(s.exercise||'')+'"></label>'
       +'<div class="grid g3"><label>Weight, lb<input name="weight" type="number" step="0.5" value="'+(s.weight==null?'':esc(s.weight))+'" placeholder="not recorded"></label>'
@@ -1639,8 +1685,7 @@ function liftRow(s,index){
   var prs=liftPrList(s,index);
   var detail;
   if(s.mode==="simple"){
-    var cat=s.simpleCategory||"upper";
-    detail='Category: '+esc(cat.charAt(0).toUpperCase()+cat.slice(1)+' body')+' &middot; Effort: '+esc(s.effort||"not recorded");
+    detail='Body area: '+esc(liftBodyLabel(s))+' &middot; Effort: '+esc(s.effort||"not recorded");
   }else{
     detail=esc(s.exercise||"not recorded")+' &middot; '+(s.sets||1)+' x '+(s.reps==null?"not recorded":s.reps)+' &middot; '
       +(s.weight==null?"not recorded":s.weight)+' lb'
@@ -1661,11 +1706,10 @@ function liftForm(){
     return head+'<form id="liftform" class="form" onsubmit="saveLift(event)">'
       +'<input type="hidden" name="mode" value="simple">'
       +'<label>Bodyweight, lb<input name="bw" type="number" step="0.1" placeholder="not recorded"></label>'
-      +'<label>Category<select name="simpleCategory"><option value="upper">Upper body</option><option value="lower">Lower body</option></select></label>'
       +'<label>How did the lift feel?<select name="effort" onchange="syncPickerEffort(this.value)"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>'
       +'<label>PRs hit today <span class="muted">(comma separated; blank means none)</span><input name="prs" placeholder="e.g. Bench press 185 lb x 5"></label>'
       +'<button class="btn">SAVE SESSION</button></form>'
-      +'<p class="muted">Simple records an effort, category and any PRs you hit. Switch to Advanced for every set detail.</p>';
+      +'<p class="muted">Simple records an effort, the muscles you clicked and any PRs you hit. Upper body, lower body or both comes from the clicked muscles. Switch to Advanced for every set detail.</p>';
   }
   return head+'<form id="liftform" class="form" onsubmit="saveLift(event)">'
     +'<input type="hidden" name="mode" value="advanced">'
@@ -1697,7 +1741,8 @@ function saveLift(e){
   var mode=f.get("mode")==="advanced"?"advanced":"simple";
   var bw=f.get("bw"),rpe=f.get("rpe"),rest=f.get("rest");
   var prs=String(f.get("prs")||"").split(",").map(function(x){return x.trim()}).filter(Boolean);
-  var simpleCategory=mode==="simple"?(f.get("simpleCategory")||"upper"):null;
+  var pickedMuscles=selectedMusclesForCurrentLift();
+  var simpleCategory=mode==="simple"?categoryFromMuscles(pickedMuscles):null;
   var best=liftBestBefore(LIFTS.length);
   var rec={
     id:Date.now()+"-"+Math.random().toString(36).slice(2,8),
@@ -1712,7 +1757,7 @@ function saveLift(e){
     restSec:mode==="advanced"&&rest!=null&&rest!==""?+rest:null,
     notes:mode==="advanced"?String(f.get("notes")||""):"",
     effort:liftEffort(),
-    muscles:selectedMusclesForCurrentLift(),
+    muscles:pickedMuscles,
     simpleCategory:simpleCategory,
     prs:prs,
     autoPr:null
@@ -1874,9 +1919,9 @@ const MUSCLE_DEFS=[
   {id:'abductors',label:'Abductors',group:'lower',side:'front'},
 ];
 const MUSCLE_BY_ID=Object.fromEntries(MUSCLE_DEFS.map(function(m){return [m.id,m]}));
-const MUSCLE_HEAT_COLORS=['#bfe9ff','#7dd3fc','#5eead4','#fde047','#fb923c','#ef4444','#ff2d00'];
-// 7 heat stress levels from ice (0, recovered) to flaming (6, extreme).
-const MUSCLE_HEAT_NAMES=['ice','cold','cool','warm','hot','very hot','flaming'];
+const MUSCLE_HEAT_COLORS=['#1d4ed8','#3b82f6','#7dd3fc','#9aa7b8','#facc15','#fb7a1c','#ef2b1c'];
+// 7 levels: 0-2 cold (not used recently), 3 neutral (settled), 4-6 heat (recent use).
+const MUSCLE_HEAT_NAMES=['cold 3','cold 2','cold 1','neutral','heat 1','heat 2','heat 3'];
 const MUSCLE_HEAT_MAX=6;
 function muscleLabel(id){return (MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].label)||String(id||'')}
 function isoLocal(d){return localISODate(d||new Date())}
@@ -1999,7 +2044,7 @@ function muscleSvg(side,opts){
   regions.forEach(function(r){
     const h=Math.max(0,Math.min(HEAT_MAX,Math.round(Number(heat[r.id])||0)));
     const col=MUSCLE_HEAT_COLORS[h];
-    const fillOp=h===0?0.16:Math.min(0.92,0.42+h*0.075);
+    const fillOp=h<3?0.34+h*0.08:(h===3?0.5:Math.min(0.92,0.6+(h-3)*0.1));
     const on=sel.has(r.id);
     const clickable=(r.clickable!==false)&&!!MUSCLE_BY_ID[r.id];
     const cls='mm-muscle-region mm-heat-'+h+(interactive&&clickable?'':' static')+(on?' selected':'');
@@ -2010,7 +2055,7 @@ function muscleSvg(side,opts){
       shapes+='<path class="mm-muscle-shape" d="'+d+'" fill="'+col+'" fill-opacity="'+fillOp.toFixed(2)+'"/>';
     });
     let flames='';
-    if(h>=3){
+    if(h>=4){
       const f=r.flame||{x:120,y:300,scale:1,rot:0};
       const s=f.scale||1;
       const rot=f.rot||0;
@@ -2024,13 +2069,13 @@ function muscleSvg(side,opts){
 }
 
 // Deterministic flame cluster drawn around local (0,0); the caller places and
-// scales it. level 3 = warm wisp, 4 = hot, 5 = very hot, 6 = flaming.
+// scales it. Level 4 = heat 1 wisp, 5 = heat 2, 6 = heat 3.
 function generateFlamePaths(level,cx,cy,scale,rot){
   const paths=[];
-  level=Math.max(3,Math.min(MUSCLE_HEAT_MAX,Math.round(Number(level)||3)));
-  const baseH=level===3?13:level===4?21:level===5?31:44;
-  const baseW=level===3?8:level===4?12:level===5?16:22;
-  const layers=level===3?2:level===4?3:level===5?4:5;
+  level=Math.max(4,Math.min(MUSCLE_HEAT_MAX,Math.round(Number(level)||4)));
+  const baseH=level===4?13:level===5?24:40;
+  const baseW=level===4?8:level===5?13:19;
+  const layers=level===4?2:level===5?4:5;
   let seed=Math.abs(Math.round((Number(cx||0)*31+Number(cy||0)*17+level*13)*1000))%9973+7;
   function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
   const classes=['flame-outer','flame-inner','flame-core','flame-glow','flame-core'];
@@ -2307,31 +2352,34 @@ function runEffort(r){
 }
 function computeMuscleHeatMap(now){
   now=now||new Date();
-  const heatBy={},meta={};
-  MUSCLE_DEFS.forEach(function(m){heatBy[m.id]=0;meta[m.id]={sources:[],recoveryHoursRemaining:0}});
+  const heatBy={},meta={},lastUseHrs={};
+  MUSCLE_DEFS.forEach(function(m){heatBy[m.id]=0;meta[m.id]={sources:[],recoveryHoursRemaining:0,lastUsedHrs:null}});
   function addLoad(m,amt,src,recHrs){
     if(!MUSCLE_BY_ID[m]||!(amt>0))return;
     heatBy[m]=(heatBy[m]||0)+amt;
     meta[m].sources.push(src);
     meta[m].recoveryHoursRemaining=Math.max(meta[m].recoveryHoursRemaining||0,recHrs||0);
   }
+  function noteUse(m,h){
+    if(!MUSCLE_BY_ID[m])return;
+    if(lastUseHrs[m]==null||h<lastUseHrs[m])lastUseHrs[m]=h;
+  }
+  const runTargets=[['quads',1],['hamstrings',0.9],['calves',1],['glutes',0.8],['adductors',0.55],['abductors',0.45],['lower_back',0.4],['abs',0.35],['obliques',0.25]];
 
   // Lifts: sets + effort/RPE scale the load; it fades over the recovery window.
+  // Last use is tracked for every named muscle, even after its heat fades, so
+  // muscles that have not been used can show the cold levels.
   LIFTS.forEach(function(s){
     if(!s||!s.date)return;
     const dt=new Date(String(s.date)+'T12:00:00');
     if(isNaN(dt))return;
-    const ageHrs=(now-dt)/3600000;
-    if(ageHrs<0||ageHrs>14*24)return;
-    let muscles=[];
-    if(Array.isArray(s.muscles)&&s.muscles.length)muscles=s.muscles.filter(function(m){return MUSCLE_BY_ID[m]});
-    if(!muscles.length){
-      const prs=Array.isArray(s.prs)?s.prs.join(' '):String(s.prs||'');
-      muscles=inferMusclesFromName([s.exercise,s.notes,prs].filter(Boolean).join(' '));
-    }
-    if(!muscles.length&&(s.mode==='simple'||s.simpleCategory))muscles=musclesForCategory(s.simpleCategory);
-    muscles=Array.from(new Set(muscles));
+    // Date-only entries count as today from the start of the day, so a lift
+    // logged in the morning is not ignored before noon.
+    const ageHrs=Math.max(0,(now-dt)/3600000);
+    const muscles=liftMuscles(s);
     if(!muscles.length)return;
+    muscles.forEach(function(m){noteUse(m,ageHrs)});
+    if(ageHrs>14*24)return;
     const effort=liftEntryEffort(s);
     const sets=Math.max(1,Number(s.sets)||1);
     const baseRec=recoveryHoursForEffort(effort);
@@ -2353,10 +2401,11 @@ function computeMuscleHeatMap(now){
     if(!r||!r.date)return;
     const dt=new Date(String(r.date)+'T12:00:00');
     if(isNaN(dt))return;
-    const ageHrs=(now-dt)/3600000;
-    if(ageHrs<0||ageHrs>10*24)return;
+    const ageHrs=Math.max(0,(now-dt)/3600000);
     const dist=Number(r.distance)||0;
     if(dist<=0)return;
+    runTargets.forEach(function(t){noteUse(t[0],ageHrs)});
+    if(ageHrs>10*24)return;
     const eff=runEffort(r);
     const ctx=contextFor(r)||{};
     const weather=ctx.weather||{};
@@ -2370,7 +2419,7 @@ function computeMuscleHeatMap(now){
     const decay=Math.max(0,Math.min(1,remainHrs/baseRec));
     if(decay<=0)return;
     const base=Math.min(3.2,0.6+dist*0.18)*effortFactor(eff)*heatFactor;
-    [['quads',1],['hamstrings',0.9],['calves',1],['glutes',0.8],['adductors',0.55],['abductors',0.45],['lower_back',0.4],['abs',0.35],['obliques',0.25]].forEach(function(t){
+    runTargets.forEach(function(t){
       const m=t[0],contrib=base*t[1]*decay;
       if(contrib<=0.02)return;
       addLoad(m,contrib,{kind:'run',date:String(r.date),amount:+contrib.toFixed(2),effort:eff,tempF:rawTemp!=null&&isFinite(rawTemp)?Math.round(rawTemp):null,heatLoad:+heatLoad.toFixed(2)},remainHrs*(0.5+0.25*heatLoad));
@@ -2393,26 +2442,32 @@ function computeMuscleHeatMap(now){
     });
   });
 
-  // 7 heat levels: 0 ice (recovered), 1 cold, 2 cool, 3 warm, 4 hot, 5 very hot, 6 flaming.
+  // 7 levels: 0-2 cold (not used recently), 3 neutral (settled), 4-6 heat
+  // (recent use). Cold depth comes from days since the muscle was last worked.
   const heatLevel={};
   Object.keys(heatBy).forEach(function(k){
-    const v=heatBy[k];
-    let lvl=0;
-    if(v>4.6)lvl=6;else if(v>3.4)lvl=5;else if(v>2.5)lvl=4;else if(v>1.7)lvl=3;else if(v>0.9)lvl=2;else if(v>0.25)lvl=1;
+    const v=heatBy[k]||0;
+    const h=lastUseHrs[k];
+    let lvl;
+    if(v>2.8)lvl=6;
+    else if(v>1.6)lvl=5;
+    else if(v>0.6)lvl=4;
+    else if(h==null||h>14*24)lvl=0;
+    else if(h>7*24)lvl=1;
+    else if(h>3*24)lvl=2;
+    else lvl=3;
     heatLevel[k]=lvl;
+    meta[k].lastUsedHrs=h==null?null:Math.round(h);
   });
-  return {heatByMuscle:heatLevel,raw:heatBy,meta:meta};
+  return {heatByMuscle:heatLevel,raw:heatBy,meta:meta,lastUsed:lastUseHrs};
 }
 
 let heatViewMode=(function(){try{return localStorage.getItem('aurora_heat_mode')==='advanced'?'advanced':'simple'}catch(e){return 'simple'}})();
 function setHeatViewMode(mode){
   heatViewMode=mode==='advanced'?'advanced':'simple';
   try{localStorage.setItem('aurora_heat_mode',heatViewMode)}catch(e){}
-  const s=document.getElementById('heatModeSimple');
-  const a=document.getElementById('heatModeAdvanced');
-  if(s)s.classList.toggle('active',heatViewMode==='simple');
-  if(a)a.classList.toggle('active',heatViewMode==='advanced');
-  renderMuscleHeatMapUI();
+  // Rebuild the page so the heat map card shows the Simple or Advanced layout.
+  render();
 }
 function formatHoursShort(h){
   h=Math.max(0,Math.round(h));
@@ -2431,22 +2486,23 @@ function renderMuscleHeatMapUI(){
   renderMuscleFigure('muscleFrontHome','front',{heat:heat,interactive:false});
   renderMuscleFigure('muscleBackHome','back',{heat:heat,interactive:false});
   const items=MUSCLE_DEFS.map(function(m){
-    return {id:m.id,label:m.label,group:m.group,lvl:heat[m.id]||0,raw:model.raw[m.id]||0,recHrs:Math.round(model.meta[m.id].recoveryHoursRemaining||0),sources:model.meta[m.id].sources||[]};
-  }).sort(function(a,b){return b.raw-a.raw||b.lvl-a.lvl});
-  const hot=items.filter(function(x){return x.lvl>0});
+    return {id:m.id,label:m.label,group:m.group,lvl:heat[m.id]||0,raw:model.raw[m.id]||0,recHrs:Math.round(model.meta[m.id].recoveryHoursRemaining||0),lastUsedHrs:model.meta[m.id].lastUsedHrs,sources:model.meta[m.id].sources||[]};
+  }).sort(function(a,b){return b.lvl-a.lvl||b.raw-a.raw});
+  const energy=items.filter(function(x){return x.lvl>=4});
+  const cold=items.filter(function(x){return x.lvl<=2});
   const summary=document.getElementById('muscleHeatSummary');
   const adv=document.getElementById('muscleHeatAdvanced');
   const title=document.getElementById('heatDetailTitle');
   const sub=document.getElementById('heatDetailSub');
-  if(title)title.textContent=heatViewMode==='advanced'?'Current heat stress (advanced)':'Current heat stress';
+  if(title)title.textContent=heatViewMode==='advanced'?'All 7 levels, per muscle':'Muscle use right now';
   if(sub)sub.textContent=heatViewMode==='advanced'
-    ?'Per-muscle heat level (0-6, ice to flaming), recovery time remaining, and the runs, lifts and injuries that feed it.'
-    :'Top stressed areas right now, from ice to flaming. Switch to Advanced for all 7 levels and recovery time.';
+    ?'Every muscle on the 7 levels: 0-2 cold (not used), 3 neutral (settled), 4-6 heat (recent use), with time since use and sources.'
+    :'Muscles in heat levels right now. The cold list shows muscles you have not used recently. Switch to Advanced for all 7 levels and recovery time.';
   const badge=function(lvl){
     return '<span class="mm-pill"><span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[lvl]+'"></span>'+MUSCLE_HEAT_NAMES[lvl]+' ('+lvl+'/'+MUSCLE_HEAT_MAX+')</span>';
   };
   const sourceLine=function(x){
-    if(!x.sources.length)return 'no recent source';
+    if(!x.sources.length)return x.lastUsedHrs!=null?('last used '+formatHoursShort(x.lastUsedHrs)+' ago'):'no recent use';
     const run=x.sources.filter(function(s){return s.kind==='run'}).length;
     const lift=x.sources.filter(function(s){return s.kind==='lift'}).length;
     const inj=x.sources.filter(function(s){return s.kind==='injury'}).length;
@@ -2457,15 +2513,26 @@ function renderMuscleHeatMapUI(){
     return parts.join(' + ');
   };
   if(summary){
-    if(!hot.length){summary.innerHTML='<p class="muted">All muscles are at ice level right now. Log a lift, run or injury to see heat stress build.</p>'}
-    else{
-      summary.innerHTML='<div class="mm-grid">'+hot.slice(0,6).map(function(x){
-        return '<div style="background:#ffffff05;border:1px solid var(--line);border-radius:12px;padding:10px">'
-          +'<div class="row"><b style="font-size:12px">'+esc(x.label)+'</b>'+badge(x.lvl)+'</div>'
-          +'<div class="muted" style="margin-top:6px">'+(x.group==='upper'?'Upper body':'Lower body')
-          +(x.recHrs>0?' &middot; ~'+formatHoursShort(x.recHrs)+' to settle':' &middot; settled')
-          +' &middot; '+esc(sourceLine(x))+'</div></div>';
-      }).join('')+'</div>';
+    if(heatViewMode==='simple'){
+      let html='';
+      if(!energy.length)html+='<p class="muted">No muscle is in a heat level right now.</p>';
+      else{
+        html+='<div class="mm-grid">'+energy.slice(0,6).map(function(x){
+          return '<div style="background:#ffffff05;border:1px solid var(--line);border-radius:12px;padding:10px">'
+            +'<div class="row"><b style="font-size:12px">'+esc(x.label)+'</b>'+badge(x.lvl)+'</div>'
+            +'<div class="muted" style="margin-top:6px">'+(x.group==='upper'?'Upper body':'Lower body')
+            +(x.recHrs>0?' &middot; ~'+formatHoursShort(x.recHrs)+' to settle':' &middot; settled')
+            +' &middot; '+esc(sourceLine(x))+'</div></div>';
+        }).join('')+'</div>';
+      }
+      const coldPills=cold.slice(0,10).map(function(x){
+        return '<span class="mm-pill"><span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[x.lvl]+'"></span>'+esc(x.label)+' &middot; '+MUSCLE_HEAT_NAMES[x.lvl]+'</span>';
+      }).join(' ');
+      html+='<div style="margin-top:10px"><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Not used recently</div>'
+        +(coldPills||'<span class="muted">none</span>')+'</div>';
+      summary.innerHTML=html;
+    }else{
+      summary.innerHTML='';
     }
   }
   if(adv){
@@ -2475,7 +2542,7 @@ function renderMuscleHeatMapUI(){
         return '<div style="margin-top:12px"><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">'+name+'</div>'
           +arr.map(function(x){
             return '<div class="mm-kv"><span><b>'+esc(x.label)+'</b> <span class="muted">('+esc(MUSCLE_HEAT_NAMES[x.lvl])+', '+x.lvl+'/'+MUSCLE_HEAT_MAX+')</span> <span class="mm-dot" style="background:'+MUSCLE_HEAT_COLORS[x.lvl]+'"></span></span>'
-              +'<span class="muted">'+(x.recHrs>0?'~'+formatHoursShort(x.recHrs)+' left':'settled')+'</span></div>';
+              +'<span class="muted">'+(x.recHrs>0?'~'+formatHoursShort(x.recHrs)+' left':(x.lastUsedHrs!=null?'used '+formatHoursShort(x.lastUsedHrs)+' ago':'not used'))+'</span></div>';
           }).join('')+'</div>';
       };
       adv.innerHTML=block('Upper body',items.filter(function(x){return x.group==='upper'}))
@@ -2508,24 +2575,28 @@ function heatMapCard(){
     +'</div>';
 
   const scale=MUSCLE_HEAT_COLORS.map(function(c){return '<i style="background:'+c+'"></i>'}).join('');
-  const scaleLabels='<span>ice 0</span><span>flaming 6</span>';
+  const simple=heatViewMode!=='advanced';
+  const scaleLabels='<span>cold 3 &middot; not used</span><span>neutral</span><span>heat 3 &middot; heavy use</span>';
+  const detailNote=simple
+    ?'<b>Simple:</b> heat muscles are the ones you used recently. Cold pills show muscles you have not used recently. Switch to Advanced for all 7 levels, recovery time and sources.'
+    :'<b>Levels:</b> 0 cold 3, 1 cold 2, 2 cold 1 (not used recently), 3 neutral (settled), 4 heat 1, 5 heat 2, 6 heat 3 (recent use). <b>Fades:</b> easy ~24h, medium ~48h, hard ~72h. Hot-weather runs add load and recovery time (recorded temperature only). Injuries hold heat until their estimated recovery date or until marked recovered.';
 
   return `<section class="card mm-panel">
   <div class="mm-panel-head"><div><div class="eyebrow">Heat stress</div><div class="h2">Heat stress body map</div>
-  <p class="muted" style="margin:0;max-width:580px">Seven degrees of heat stress, from ice to flaming. Runs (distance, effort, recorded heat), lifts (sets, effort/RPE) and injuries all feed one lifelike front and back model. Heat fades as recovery time elapses.</p></div>
-  <div class="mm-tools"><button type="button" class="mm-btn${heatViewMode==='simple'?' active':''}" id="heatModeSimple" onclick="setHeatViewMode('simple')">Simple</button>
-  <button type="button" class="mm-btn${heatViewMode==='advanced'?' active':''}" id="heatModeAdvanced" onclick="setHeatViewMode('advanced')">Advanced</button>
+  <p class="muted" style="margin:0;max-width:580px">Seven levels: three cold levels for muscles you have not used, one neutral level for recovered muscles, and three heat levels for muscles you used recently. Runs, lifts and injuries feed one front and back model.</p></div>
+  <div class="mm-tools"><button type="button" class="mm-btn${simple?' active':''}" id="heatModeSimple" onclick="setHeatViewMode('simple')">Simple</button>
+  <button type="button" class="mm-btn${simple?'':' active'}" id="heatModeAdvanced" onclick="setHeatViewMode('advanced')">Advanced</button>
   <button type="button" class="mm-btn" id="heatFlipBtn" onclick="flipMuscleHeat(this)">Flip to back</button></div></div>
   <div class="mm-cols">
-    <div class="mm-box narrow">${srcStrip}</div>
+    ${simple?'':'<div class="mm-box narrow">'+srcStrip+'</div>'}
     <div class="mm-box narrow"><div class="mm-spin"><div class="mm-spin-inner" id="muscleSpinInner">
       <div class="mm-face front"><div class="mm-face-label">Front</div><div id="muscleFrontHome" class="mm-figure"></div></div>
       <div class="mm-face back"><div class="mm-face-label">Back</div><div id="muscleBackHome" class="mm-figure"></div></div>
-    </div></div><div class="mm-legend">${legend}</div><div class="mm-scale">${scaleLabels.replace('ice 0','<span>ice 0</span>')}</div></div>
-    <div class="mm-box"><h3 class="mm-h3" id="heatDetailTitle">Current heat stress</h3>
-      <p class="muted" id="heatDetailSub">Top stressed areas right now.</p>
+    </div></div><div class="mm-legend">${legend}</div><div class="mm-scale">${scaleLabels}</div></div>
+    <div class="mm-box"><h3 class="mm-h3" id="heatDetailTitle">Muscle use right now</h3>
+      <p class="muted" id="heatDetailSub">Muscles in heat levels right now.</p>
       <div id="muscleHeatSummary"></div><div id="muscleHeatAdvanced" style="display:none"></div>
-      <p class="mm-note"><b>Levels:</b> 0 ice, 1 cold, 2 cool, 3 warm, 4 hot, 5 very hot, 6 flaming. <b>Fades:</b> easy ~24h, medium ~48h, hard ~72h. Hot-weather runs add load and recovery time (recorded temperature only). Injuries hold heat until their estimated recovery date or until marked recovered.</p>
+      <p class="mm-note">${detailNote}</p>
     </div>
   </div></section>`;
 }
@@ -2547,7 +2618,7 @@ function liftMusclePanel(){
     <div id="liftSelectedMuscles" class="muted" style="min-height:22px"></div>
     <div class="mm-split"><div><h4>Upper body</h4><div id="liftUpperChips" class="muted">none</div></div>
     <div><h4>Lower body</h4><div id="liftLowerChips" class="muted">none</div></div></div>
-    <p class="mm-note">Effort scales the load (easy / medium / hard). Sets scale it further. Advanced entries without a picked muscle use the exercise name as a fallback.</p>
+    <p class="mm-note">Effort scales the load (easy / medium / hard). Sets scale it further. Upper body, lower body or both comes from the muscles you click. Entries without a clicked muscle use the exercise or PR name as a fallback.</p>
   </div></div></section>`;
 }
 function injuryPanel(){

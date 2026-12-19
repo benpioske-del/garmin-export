@@ -728,6 +728,8 @@ function muscleLabel(id){return (MUSCLE_BY_ID[id]&&MUSCLE_BY_ID[id].label)||Stri
         "contextFor", "contextSplits", "normalizeRun", "fadePct", "runScore",
         "scoreCard", "liftE1rm", "liftBestBefore", "liftPrFor", "liftPrList",
         "setLiftMode", "liftModeButton", "liftRow", "liftForm", "lift", "saveLift",
+        "categoryFromMuscles", "bodyLabelForCategory", "liftBodyLabel",
+        "liftEditingKey", "editLift", "cancelLiftEdit", "saveLiftEdit", "liftEditRow",
         "liftEffort", "selectedMusclesForCurrentLift", "inferMusclesFromName",
         "loadLiftMuscleSelection", "saveLiftMuscleSelection", "clearLiftMuscleSelection",
         "renderLiftMusclePicker", "renderMuscleFigure", "muscleSvg",
